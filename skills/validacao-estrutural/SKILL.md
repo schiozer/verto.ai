@@ -16,7 +16,10 @@ Nenhum número sai sem passar pelos três níveis abaixo.
 | Equilíbrio global ΣFx, ΣFy, ΣM | cargas + reações + molas = 0 |
 | Equilíbrio por barra | esforços de extremidade coerentes com a carga na barra |
 | Energia U = W | trabalho externo = energia de deformação |
-| Compatibilidade nó–barra | campos de deslocamento contínuos |
+| Compatibilidade nó–barra | linha elástica integrada (M/EI) bate com translações e rotações nodais — prova que as cargas nodais equivalentes estão certas |
+| Rótulas com momento nulo | condensação correta das liberações |
+| 2ª ordem: ΣM + Σ N·Δv = 0 | identidade exata da formulação P-Δ |
+3D: `verto_struct.frame3d.check_all3d` (simetria, resíduo, equilíbrio em 6 componentes, por barra, energia).
 Também observar `res.cond` (número de condição): > 1e10 indica modelo quase hipostático ou rigidezes desproporcionais.
 
 ## Nível 2 — Referência independente
@@ -31,6 +34,7 @@ Tolerâncias: método exato vs. analítico ≤ 1e-6; MEF vs. analítico — repo
 - Ordem de grandeza (M ≈ qL²/8 a qL²/12; flecha ≈ L/250 a L/500 em serviço).
 - Sentido das reações e forma da deformada coerentes com o carregamento.
 - Simetria de resultados em estrutura e carga simétricas.
+- 2ª ordem: amplificação P-Δ ≈ 1/(1 − 1/λcr) (λcr de `buckling`); divergência grande indica erro de modelo.
 - Limites do modelo: 1ª ordem, linearidade, rigidez fissurada (NBR 6118) não considerada etc.
 
 ## MEF — convergência de malha

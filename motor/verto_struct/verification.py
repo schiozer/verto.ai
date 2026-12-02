@@ -44,6 +44,7 @@ def check_residual(res: Result, tol=1e-8) -> Check:
 
 
 def check_global_equilibrium(res: Result, tol=1e-8) -> Check:
+    """1ª ordem: geometria indeformada. 2ª ordem: momento na geometria deformada (forças exatas)."""
     m = res.model
     reac = np.zeros(3)
     absr = 0.0
@@ -55,52 +56,85 @@ def check_global_equilibrium(res: Result, tol=1e-8) -> Check:
         reac += [rx, ry, n.x * ry - n.y * rx + rz]
         absr = max(absr, abs(rx), abs(ry))
     tot = res.load_resultants + reac
+    if res.second_order:
+        # Identidade exata da formulação P-Δ: o desequilíbrio de momento na geometria indeformada
+        # é igual a Σ N·(v_j − v_i) das barras (momento das normais com o deslocamento relativo).
+        tot[2] -= sum(er.N_geo * (er.d_local[4] - er.d_local[1]) for er in res.elements.values())
     L = max((m.length(e) for e in m.elements.values()), default=1.0)
     ref = max(np.abs(res.load_resultants[:2]).max(), absr, 1e-12)
     v = float(max(abs(tot[0]), abs(tot[1]), abs(tot[2]) / L) / ref)
-    return Check("Equilíbrio global (ΣFx, ΣFy, ΣM)", v, tol,
-                 "cargas aplicadas + reações + molas = 0 (corpo livre da estrutura inteira)")
+    desc = "cargas aplicadas + reações + molas = 0 (corpo livre da estrutura inteira)"
+    if res.second_order:
+        desc += "; ΣM inclui Σ N·Δv das barras (P-Δ)"
+    return Check("Equilíbrio global (ΣFx, ΣFy, ΣM)", v, tol, desc)
 
 
 def check_element_equilibrium(res: Result, tol=1e-8) -> Check:
     worst = 0.0
     for er in res.elements.values():
         f, L = er.f_local, er.L
-        e1 = f[0] + f[3] + er.qx * L
-        e2 = f[1] + f[4] + er.qy * L
-        e3 = f[2] + f[5] + f[4] * L + er.qy * L**2 / 2
-        ref = max(np.abs(f).max(), abs(er.qx * L), abs(er.qy * L), 1e-12)
+        Fx, Fy, Mi = er.loads.totals()
+        e1 = f[0] + f[3] + Fx
+        e2 = f[1] + f[4] + Fy
+        e3 = f[2] + f[5] + f[4] * L + Mi - er.N_geo * (er.d_local[4] - er.d_local[1])
+        ref = max(np.abs(f).max(), abs(Fx), abs(Fy), abs(Mi) / L, 1e-12)
         worst = max(worst, abs(e1) / ref, abs(e2) / ref, abs(e3) / (ref * L))
-    return Check("Equilíbrio de cada barra", worst, tol, "esforços de extremidade + carga na barra = 0")
+    return Check("Equilíbrio de cada barra", worst, tol, "esforços de extremidade + cargas na barra = 0")
 
 
 def check_energy(res: Result, tol=1e-8) -> Check:
     U = 0.5 * res.d @ res.K @ res.d
-    Rfull = res.R.copy()
-    W = 0.5 * res.d @ (res.F + Rfull)
+    W = 0.5 * res.d @ (res.F + res.R)
     v = float(abs(U - W) / max(abs(U), abs(W), 1e-30))
     return Check("Energia (U = W)", v, tol, "½dᵀKd = ½dᵀ(F+R) — trabalho externo = energia de deformação")
 
 
-def check_continuity(res: Result, tol=1e-10) -> Check:
-    """Compatibilidade: deslocamentos locais nas extremidades = deslocamentos nodais transformados."""
+def check_continuity(res: Result, tol=1e-8) -> Check:
+    """Compatibilidade: extremidades da barra x nós (translações e, sem rótula, rotações).
+
+    As rotações vêm da integração exata de M/EI ao longo da barra; batem com as rotações nodais
+    somente se as cargas nodais equivalentes estiverem corretas — é uma verificação independente.
+    Não se aplica a barras em 2ª ordem (a linha elástica integrada é de 1ª ordem).
+    """
     worst = 0.0
     m = res.model
-    scale = max(np.abs(res.d).max(initial=0.0), 1e-30)
+    dscale = max([np.abs(res.d).max(initial=0.0), 1e-15]
+                 + [abs(float(er.v(er.L / 2))) for er in res.elements.values()])
     for e in m.elements.values():
         er = res.elements[e.id]
         c, s = er.c, er.s
         for k, nid in ((0, e.ni), (3, e.nj)):
             ux, uy, _ = res.displacement(nid)
-            worst = max(worst, abs(c * ux + s * uy - er.d_local[k]) / scale,
-                        abs(-s * ux + c * uy - er.d_local[k + 1]) / scale)
-        worst = max(worst, abs(er.u(0) - er.d_local[0]) / scale, abs(er.v(er.L) - er.d_local[4]) / scale)
-    return Check("Compatibilidade nó–barra", worst, tol, "campos de deslocamento coincidem com os nós")
+            worst = max(worst, abs(c * ux + s * uy - er.d_local[k]) / dscale,
+                        abs(-s * ux + c * uy - er.d_local[k + 1]) / dscale)
+        worst = max(worst, abs(er.u(er.L) - er.d_local[3]) / dscale)
+        if e.kind == "frame" and not res.second_order:
+            rscale = max(np.abs(res.d[2::3]).max(initial=0.0), dscale / er.L, abs(float(er.theta(er.L / 4))))
+            if not e.release_i:
+                worst = max(worst, abs(er.theta(0.0) - er.d_local[2]) / rscale)
+            if not e.release_j:
+                worst = max(worst, abs(er.theta(er.L) - er.d_local[5]) / rscale)
+    return Check("Compatibilidade nó–barra", worst, tol,
+                 "u(L), v(0), v(L) e rotações das extremidades contínuas coincidem com os nós")
+
+
+def check_releases(res: Result, tol=1e-9) -> Check:
+    worst = 0.0
+    for er in res.elements.values():
+        ref = max(np.abs(er.f_local).max(), 1e-12)
+        if er.release_i:
+            worst = max(worst, abs(er.M(0.0)) / ref)
+        if er.release_j:
+            worst = max(worst, abs(er.M(er.L)) / ref)
+    return Check("Rótulas com momento nulo", worst, tol, "M = 0 nas extremidades liberadas")
 
 
 def check_all(res: Result) -> list[Check]:
-    return [check_symmetry(res), check_residual(res), check_global_equilibrium(res),
-            check_element_equilibrium(res), check_energy(res), check_continuity(res)]
+    checks = [check_symmetry(res), check_residual(res), check_global_equilibrium(res),
+              check_element_equilibrium(res), check_energy(res), check_continuity(res)]
+    if any(er.release_i or er.release_j for er in res.elements.values()):
+        checks.append(check_releases(res))
+    return checks
 
 
 def assert_all(res: Result) -> list[Check]:

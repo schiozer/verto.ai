@@ -70,3 +70,42 @@ def portal_fixed_lateral(H, h, L, Ic, Ib):
     k = (Ib / L) / (Ic / h)
     return {"k": k, "M_base": H * h / 2 * (3 * k + 1) / (6 * k + 1),
             "M_topo": H * h / 2 * 3 * k / (6 * k + 1), "V_pilar": H / 2}
+
+
+def ss_beam_point(P, a, L, E, I):
+    """Viga biapoiada, carga P a uma distância a do apoio A."""
+    b = L - a
+    return {"R_A": P * b / L, "R_B": P * a / L, "M_carga": P * a * b / L,
+            "delta_carga": P * a**2 * b**2 / (3 * E * I * L)}
+
+
+def fixed_fixed_point(P, a, L):
+    """Viga biengastada, carga P a uma distância a de A (momentos de engaste em valor absoluto)."""
+    b = L - a
+    return {"M_A": P * a * b**2 / L**2, "M_B": P * a**2 * b / L**2,
+            "R_A": P * b**2 * (3 * a + b) / L**3, "R_B": P * a**2 * (a + 3 * b) / L**3}
+
+
+def ss_beam_triangular(w, L, E, I):
+    """Viga biapoiada, carga triangular de 0 (em A) a w (em B)."""
+    xd = L * math.sqrt(1 - math.sqrt(8 / 15))
+    y = w * xd * (7 * L**4 - 10 * L**2 * xd**2 + 3 * xd**4) / (360 * E * I * L)
+    return {"R_A": w * L / 6, "R_B": w * L / 3, "M_max": w * L**2 / (9 * math.sqrt(3)),
+            "x_Mmax": L / math.sqrt(3), "delta_max": y, "x_delta": xd}
+
+
+def fixed_fixed_triangular(w, L):
+    """Viga biengastada, carga triangular de 0 (em A) a w (em B)."""
+    return {"M_A": w * L**2 / 30, "M_B": w * L**2 / 20, "R_A": 3 * w * L / 20, "R_B": 7 * w * L / 20}
+
+
+def cantilever_beam_column(P, H, L, E, I):
+    """Pilar em balanço com compressão P e força horizontal H no topo (solução exata de 2ª ordem)."""
+    k = math.sqrt(P / (E * I))
+    delta = H * (math.tan(k * L) - k * L) / (k * P)
+    return {"delta": delta, "M_base": H * L + P * delta, "Pcr": math.pi**2 * E * I / (4 * L**2)}
+
+
+def euler(E, I, Lfl):
+    """Carga crítica de Euler para comprimento de flambagem Lfl = K·L."""
+    return math.pi**2 * E * I / Lfl**2

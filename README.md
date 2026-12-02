@@ -4,7 +4,7 @@ Ferramentas de cálculo estrutural com validação obrigatória, para apoiar o t
 
 ```
 verto.ai/
-├── motor/                 # pacote Python verto_struct (análise matricial 2D) + testes + exemplos
+├── motor/                 # pacote Python verto_struct (análise matricial 2D/3D) + testes + exemplos
 └── skills/                # instruções das skills (Claude)
     ├── engenharia-estrutural-computacional/   # orquestrador + padrões Python (Skills 00/01)
     ├── analise-estrutural-matricial/          # Skill 02
@@ -15,7 +15,7 @@ verto.ai/
 | Etapa | Conteúdo | Status |
 |---|---|---|
 | 1 | Fundação: modelo, álgebra linear, testes, rastreabilidade | ✅ |
-| 2 | Motor estrutural: pórticos e treliças planas | ✅ (2D) · 3D e rótulas pendentes |
+| 2 | Motor estrutural: pórticos/treliças 2D e 3D, rótulas, cargas na barra, temperatura, P-Δ, flambagem | ✅ |
 | 3 | MEF: placas, cascas, 2D/3D, convergência (Skill 03) | ⏳ |
 | 4 | Dimensionamento NBR 6118/8800/7190 (Skill 04) e integrações SAP2000/ETABS/IFC (Skill 05) | ⏳ |
 

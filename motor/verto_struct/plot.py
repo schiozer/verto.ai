@@ -27,7 +27,7 @@ def _draw_structure(ax, res: Result):
 
 
 def plot_diagram(res: Result, kind: str = "M", scale: float | None = None, ax=None,
-                 annotate: bool = True, n: int = 41):
+                 annotate: bool = True, n: int = 41, max_labels: int = 12):
     """Desenha N, V ou M sobre a estrutura. M é desenhado do lado tracionado."""
     m = res.model
     if ax is None:
@@ -38,6 +38,7 @@ def plot_diagram(res: Result, kind: str = "M", scale: float | None = None, ax=No
                    for er in res.elements.values()), 1e-12)
     scale = scale or 0.15 * span / vmax
     color = {"N": "tab:green", "V": "tab:orange", "M": "tab:blue"}[kind]
+    labels = []
     for e in m.elements.values():
         er = res.elements[e.id]
         a = m.nodes[e.ni]
@@ -54,10 +55,16 @@ def plot_diagram(res: Result, kind: str = "M", scale: float | None = None, ax=No
             ext = er.extremes()[kind]
             for key in ("max", "min"):
                 val, x0 = ext[key], ext[f"x_{key}"]
-                if abs(val) < 1e-3 * vmax:
-                    continue
                 tx = a.x + er.c * x0 + sign * nx * val * scale
                 ty = a.y + er.s * x0 + sign * ny * val * scale
+                labels.append((abs(val), val, tx, ty))
+    if annotate:   # rótulos só nos valores mais relevantes, sem sobreposição
+        kept = []
+        for mag, val, tx, ty in sorted(labels, key=lambda t: -t[0]):
+            if mag < 0.02 * vmax or len(kept) >= max_labels:
+                continue
+            if all((tx - kx) ** 2 + (ty - ky) ** 2 > (0.06 * span) ** 2 for kx, ky in kept):
+                kept.append((tx, ty))
                 ax.annotate(f"{val:.2f}", (tx, ty), fontsize=8, ha="center",
                             xytext=(0, 4), textcoords="offset points")
     ax.set_title(f"{_LABEL[kind]} — {res.model.name} — {res.case}")

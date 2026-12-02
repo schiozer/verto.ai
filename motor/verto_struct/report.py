@@ -23,7 +23,11 @@ def model_hash(res: Result) -> str:
     parts += [repr(sorted((k, e.ni, e.nj, e.kind, e.material.E, e.section.A, e.section.I)
                           for k, e in m.elements.items()))]
     parts += [repr([(l.node, l.Fx, l.Fy, l.Mz, l.case) for l in m.nodal_loads])]
-    parts += [repr([(l.element, l.qx, l.qy, l.system, l.case) for l in m.dist_loads])]
+    parts += [repr([(l.element, l.qx, l.qy, l.qx2, l.qy2, l.a, l.b, l.system, l.case) for l in m.dist_loads])]
+    parts += [repr([(l.element, l.a, l.Px, l.Py, l.Mz, l.system, l.case) for l in m.point_loads])]
+    parts += [repr([(l.element, l.dT, l.dTg, l.case) for l in m.thermal_loads])]
+    parts += [repr(sorted((k, e.release_i, e.release_j, e.material.alpha, e.section.h)
+                          for k, e in m.elements.items()))]
     return hashlib.sha256("|".join(parts).encode()).hexdigest()[:12]
 
 
@@ -34,6 +38,7 @@ def memorial(res: Result, benchmarks: list[dict] | None = None, status: str = "E
     L.append("")
     L.append(f"**Situação:** {status} — não substitui projeto assinado por engenheiro habilitado (ART).  ")
     L.append(f"**Caso/combinação:** {res.case}  ")
+    L.append(f"**Análise:** {'2ª ordem P-Δ (' + str(res.iterations) + ' iterações)' if res.second_order else '1ª ordem, linear'}  ")
     L.append(f"**Data:** {_dt.datetime.now():%Y-%m-%d %H:%M} · **verto_struct** {__version__} · "
              f"Python {platform.python_version()} · NumPy {np.__version__}  ")
     L.append(f"**Hash do modelo:** `{model_hash(res)}` (qualquer alteração de dados muda o hash)")
@@ -58,10 +63,11 @@ def memorial(res: Result, benchmarks: list[dict] | None = None, status: str = "E
                  f"{', '.join(_fmt(s) for s in n.prescribed)} |")
     L.append("")
     L.append("### Elementos")
-    L.append("| Elem. | i | j | Tipo | L [m] | Material (E kN/m²) | Seção (A m², I m⁴) |")
-    L.append("|---|---|---|---|---|---|---|")
+    L.append("| Elem. | i | j | Tipo | Rótulas | L [m] | Material (E kN/m²) | Seção (A m², I m⁴) |")
+    L.append("|---|---|---|---|---|---|---|---|")
     for k, e in m.elements.items():
-        L.append(f"| {k} | {e.ni} | {e.nj} | {e.kind} | {_fmt(m.length(e))} | {e.material.name} "
+        rot = "/".join(x for x, f in (("i", e.release_i), ("j", e.release_j)) if f) or "—"
+        L.append(f"| {k} | {e.ni} | {e.nj} | {e.kind} | {rot} | {_fmt(m.length(e))} | {e.material.name} "
                  f"({_fmt(e.material.E)}) | {e.section.name} ({_fmt(e.section.A)}, {_fmt(e.section.I)}) |")
     L.append("")
     L.append("### Cargas")
@@ -70,7 +76,14 @@ def memorial(res: Result, benchmarks: list[dict] | None = None, status: str = "E
     for l in m.nodal_loads:
         L.append(f"| Nodal | {l.node} | Fx={_fmt(l.Fx)} Fy={_fmt(l.Fy)} Mz={_fmt(l.Mz)} | global | {l.case} |")
     for l in m.dist_loads:
-        L.append(f"| Distribuída | {l.element} | qx={_fmt(l.qx)} qy={_fmt(l.qy)} kN/m | {l.system} | {l.case} |")
+        tr = "" if l.qx2 is None and l.qy2 is None else f" → qx2={_fmt(l.qx2 if l.qx2 is not None else l.qx)} qy2={_fmt(l.qy2 if l.qy2 is not None else l.qy)}"
+        seg = "" if l.a == 0 and l.b is None else f" (x de {_fmt(l.a)} a {_fmt(l.b) if l.b is not None else 'L'} m)"
+        L.append(f"| Distribuída | {l.element} | qx={_fmt(l.qx)} qy={_fmt(l.qy)}{tr} kN/m{seg} | {l.system} | {l.case} |")
+    for l in m.point_loads:
+        L.append(f"| Concentrada na barra | {l.element} (a={_fmt(l.a)} m) | Px={_fmt(l.Px)} Py={_fmt(l.Py)} "
+                 f"Mz={_fmt(l.Mz)} | {l.system} | {l.case} |")
+    for l in m.thermal_loads:
+        L.append(f"| Temperatura | {l.element} | ΔT={_fmt(l.dT)} °C, ΔTg={_fmt(l.dTg)} °C | — | {l.case} |")
     L.append("")
     L.append("## 4. Resultados")
     L.append("### Deslocamentos nodais")
@@ -116,9 +129,48 @@ def memorial(res: Result, benchmarks: list[dict] | None = None, status: str = "E
                      f"{b['erro_rel']:.1e} | {'OK' if b['ok'] else '**FALHA**'} |")
     L.append("")
     L.append("## 6. Limitações")
-    L.append("- Análise elástica linear de 1ª ordem: não considera não linearidade física (fissuração), "
-             "geométrica (efeitos de 2ª ordem) nem fluência. Para pilares e pórticos esbeltos avaliar γz / "
-             "P-Δ conforme ABNT NBR 6118.")
+    if res.second_order:
+        L.append("- 2ª ordem geométrica por P-Δ com rigidez geométrica consistente (normal no meio da barra); "
+                 "não considera não linearidade física (fissuração, plastificação), imperfeições nem fluência — "
+                 "esses efeitos devem ser tratados conforme a norma do material (ex.: ABNT NBR 6118, 15.7).")
+    else:
+        L.append("- Análise elástica linear de 1ª ordem: não considera não linearidade física (fissuração), "
+                 "geométrica (efeitos de 2ª ordem) nem fluência. Para pilares e pórticos esbeltos avaliar γz / "
+                 "P-Δ conforme ABNT NBR 6118.")
     L.append("- Os esforços aqui são para o caso/combinação indicado; coeficientes de ponderação e "
              "combinações devem seguir a ABNT NBR 8681 e a norma do material.")
+    return "\n".join(L)
+
+
+def memorial3d(res, status: str = "ESTUDO PRELIMINAR") -> str:
+    """Memorial resumido para modelos 3D (frame3d)."""
+    from .frame3d import check_all3d
+
+    m = res.model
+    L = [f"# Memorial de cálculo 3D — {m.name}", "",
+         f"**Situação:** {status} — não substitui projeto assinado por engenheiro habilitado (ART).  ",
+         f"**Caso/combinação:** {res.case} · **verto_struct** {__version__} · "
+         f"{_dt.datetime.now():%Y-%m-%d %H:%M}", "",
+         "## Convenções",
+         "kN, m. Z vertical. Eixos locais: x de i→j; y no plano vertical da barra (para cima); "
+         "barra vertical: y = +X; z = x × y.", "", "## Hipóteses"]
+    L += [f"- {h}" for h in m.hypotheses] + [f"- {n}" for n in res.notes]
+    L += ["", "## Deslocamentos nodais", "| Nó | ux | uy | uz [mm] | rx | ry | rz [mrad] |", "|---|---|---|---|---|---|---|"]
+    for k in m.nodes:
+        d = res.displacement(k)
+        L.append(f"| {k} | " + " | ".join(_fmt(v * 1e3) for v in d) + " |")
+    L += ["", "## Reações", "| Nó | Rx | Ry | Rz [kN] | Mx | My | Mz [kN·m] |", "|---|---|---|---|---|---|---|"]
+    for k, n in m.nodes.items():
+        if any(n.restraints) or any(n.springs):
+            L.append(f"| {k} | " + " | ".join(_fmt(v) for v in res.reaction(k)) + " |")
+    L += ["", "## Esforços extremos por barra",
+          "| Elem. | N [kN] | Vy | Vz [kN] | T | My | Mz [kN·m] |", "|---|---|---|---|---|---|---|"]
+    for k, er in res.elements.items():
+        ex = er.extremes()
+        cell = lambda n: f"{_fmt(ex[n]['min'])} / {_fmt(ex[n]['max'])}"
+        L.append(f"| {k} | {cell('N')} | {cell('Vy')} | {cell('Vz')} | {cell('T')} | {cell('My')} | {cell('Mz')} |")
+    L += ["", "## Verificações computacionais", f"Número de condição: {res.cond:.2e}", "",
+          "| Verificação | Valor | Tolerância | Status |", "|---|---|---|---|"]
+    for c in check_all3d(res):
+        L.append(f"| {c.name} | {c.value:.2e} | {c.tol:.0e} | {'OK' if c.ok else '**FALHA**'} |")
     return "\n".join(L)

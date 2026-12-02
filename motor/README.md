@@ -1,21 +1,23 @@
 # verto_struct — Engenharia Estrutural Computacional (Verto.AI)
 
 Motor de análise estrutural em Python, construído com validação obrigatória.
-Versão 0.1.0 — Etapas 1 (fundação) e 2 (motor estrutural 2D) do roadmap.
+Versão 0.2.0 — Etapas 1, 2a e 2b do roadmap.
 
 ## Arquivos (pasta `motor/`)
 
 | Arquivo | Conteúdo |
 |---|---|
 | `verto_struct/__init__.py` | API pública |
-| `verto_struct/model.py` | Nós, materiais, seções, barras (`frame`/`truss`), apoios, molas, recalques, cargas por caso |
-| `verto_struct/solver.py` | Método da rigidez direta, detecção de mecanismo, casos e combinações, esforços N/V/M e deformada |
-| `verto_struct/verification.py` | Simetria de K, resíduo, equilíbrio global e por barra, energia, compatibilidade, `compare()` |
+| `verto_struct/model.py` | Modelo 2D: nós, materiais, seções, barras (`frame`/`truss`), rótulas, apoios, molas, recalques e cargas por caso (nodal, distribuída trapezoidal/parcial, concentrada na barra, temperatura) |
+| `verto_struct/solver.py` | Rigidez direta 2D com condensação de rótulas, casos e combinações, P-Δ (`second_order=True`), flambagem (`buckling`), esforços N/V/M e linha elástica exata |
+| `verto_struct/frame3d.py` | Pórtico e treliça espaciais (6 GL/nó), eixos locais com `roll`, verificações 3D |
+| `verto_struct/verification.py` | Simetria de K, resíduo, equilíbrio global e por barra, energia, compatibilidade (inclui rotações), rótulas, `compare()` |
 | `verto_struct/analytical.py` | Soluções fechadas para benchmarking |
 | `verto_struct/plot.py` | Diagramas N, V, M (lado tracionado) e deformada |
-| `verto_struct/report.py` | Memorial de cálculo em Markdown com hash do modelo |
-| `tests/test_beam.py`, `tests/test_truss_frame.py` | 27 testes: vigas, treliças, pórticos, recalque, molas, rotação, combinações, validação cruzada com PyNite |
+| `verto_struct/report.py` | Memorial de cálculo 2D (`memorial`) e 3D (`memorial3d`) com hash do modelo |
+| `tests/` | 60 testes — ver tabela de validação |
 | `examples/portico_exemplo.py` | Pórtico com casos G/Q/W, combinação, diagramas e memorial |
+| `examples/etapa2b_exemplo.py` | Galpão com rótula, cargas variadas, temperatura, P-Δ, flambagem + pórtico 3D |
 
 ## Instalar numa sessão nova
 1. `git clone https://github.com/schiozer/verto.ai` (o motor fica em `motor/`).
@@ -24,33 +26,59 @@ Versão 0.1.0 — Etapas 1 (fundação) e 2 (motor estrutural 2D) do roadmap.
 
 ## Uso mínimo
 ```python
-from verto_struct import Model, Material, Section, solve, assert_all
+from verto_struct import Model, Material, Section, solve, buckling, assert_all
 from verto_struct.report import memorial
 m = Model("Viga V1")
 m.node("A", 0, 0); m.node("B", 6, 0)
 m.element("V1", "A", "B", Material("C25", 25e6), Section.rectangle(0.2, 0.5))
 m.pinned("A"); m.roller("B")
-m.load_element("V1", qy=-12, case="G")
-r = solve(m)
-assert_all(r)                 # obrigatório
+m.load_element("V1", qy=-12, case="G")                       # uniforme
+m.load_element("V1", qy=0, qy2=-8, a=1, b=5, case="Q")      # trapezoidal parcial
+m.load_point("V1", 2.5, Py=-30, case="G")                   # concentrada no vão
+m.load_temperature("V1", dT=10, dTg=5, case="T")            # temperatura
+r = solve(m, factors={"G": 1.4, "Q": 1.4, "T": 0.72})
+assert_all(r)                                               # obrigatório
 print(r.elements["V1"].extremes()["M"])
 open("memorial.md", "w").write(memorial(r))
 ```
+2ª ordem: `solve(m, factors=..., second_order=True)`. Flambagem: `lam, modos, _ = buckling(m, factors=...)`
+(carga crítica = λ × carga aplicada). 3D: `from verto_struct.frame3d import Model3D, Section3D, solve3d, assert_all3d`.
 
 ## Convenções
-- Unidades: kN, m, kN·m, kN/m² (E), kN/m (cargas distribuídas).
-- Global: X→, Y↑, Rz anti-horário. Local: x de i para j; y = x girado 90° anti-horário.
+- Unidades: kN, m, kN·m, kN/m² (E), kN/m (cargas distribuídas), °C.
+- 2D global: X→, Y↑, Rz anti-horário. Local: x de i para j; y = x girado 90° anti-horário.
 - N > 0 tração. M > 0 traciona a face −y local. O diagrama de M é sempre desenhado do lado tracionado;
   o sinal numérico de M num pilar depende do sentido i→j adotado.
+- Temperatura: `dT` uniforme; `dTg` = T(face +y) − T(face −y), exige `Section.h`. α do `Material` (padrão 1e-5/°C).
+- 3D: Z vertical; y local no plano vertical da barra apontando para cima (barra vertical: y = +X); z = x × y.
+  `Iz` = flexão no plano x-y (eixo forte de viga com h em y), `Iy` = plano x-z, `J` = torção.
 - `f_local` = forças que os nós aplicam na barra (sinal vetorial local).
 
+## Validação (tests/)
+| Grupo | Referência | Erro |
+|---|---|---|
+| Vigas (biapoiada, balanço, biengastada, engastada-apoiada, contínua, recalque, molas) | fórmulas clássicas | ≤ 1e-9 |
+| Cargas concentradas, triangulares, parciais, momento no vão | fórmulas clássicas e modelo subdividido | ≤ 1e-9 |
+| Rótulas: viga Gerber, pórtico triarticulado, barra biarticulada | estática | ≤ 1e-9 |
+| Temperatura uniforme e gradiente | EAαΔT, EIαΔTg/h, αΔTgL²/8h | ≤ 1e-9 |
+| Treliças plana (Pratt) e espacial (tripé) | método dos nós/seções | ≤ 1e-9 |
+| Pórtico de Kleinlogel | fórmula fechada | ≤ 1e-5 (deformação axial) |
+| P-Δ viga-coluna em balanço | solução exata (tan kL) | ≤ 2e-5 |
+| Flambagem de Euler (K = 2 e K = 1) | π²EI/(KL)² | ≤ 1e-4 |
+| 3D: flexão nos dois eixos, torção, grelha em L, roll | fórmulas clássicas | ≤ 1e-9 |
+| 3D × 2D (pórtico plano) | motor 2D | ≤ 1e-9 |
+| Pórtico 2D com rótula + cargas variadas; pórtico espacial | PyNite (independente) | ≤ 1e-6 |
+
 ## Limitações atuais
-Linear, 1ª ordem, 2D, Euler-Bernoulli, cargas uniformes na barra (cargas concentradas: criar nó).
-Sem liberações internas (rótula em pórtico: usar `truss` ou nós separados — próxima versão).
+- Euler-Bernoulli (sem deformação por cisalhamento); seções constantes por barra.
+- P-Δ com rigidez geométrica consistente e normal constante por barra: subdividir barras comprimidas (≥ 4) para captar P-δ.
+  `buckling` com barras rotuladas usa Kg condensado em λ = 1 (aproximação): para flambagem prefira barras sem rótula.
+- 3D: só cargas nodais e uniformes em toda a barra; sem rótulas, temperatura e 2ª ordem no 3D.
+- Não linearidade física (fissuração, plasticidade) fora do escopo — tratar pela norma do material.
 
 ## Roadmap
 - [x] Etapa 1 — Fundação: modelo, álgebra linear, testes, rastreabilidade.
 - [x] Etapa 2a — Pórticos e treliças planas.
-- [ ] Etapa 2b — Liberações (rótulas), cargas concentradas/trapezoidais em barra, temperatura, pórtico e treliça 3D, P-Δ.
+- [x] Etapa 2b — Rótulas, cargas na barra, temperatura, P-Δ, flambagem, pórtico e treliça 3D.
 - [ ] Etapa 3 — MEF: placas/cascas (OpenSeesPy/CalculiX), convergência de malha.
 - [ ] Etapa 4 — Dimensionamento (NBR 6118, 8800, 7190), integração (SAP2000/ETABS API, IFC), relatórios.
