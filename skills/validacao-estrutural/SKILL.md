@@ -38,8 +38,9 @@ Tolerâncias: método exato vs. analítico ≤ 1e-6; MEF vs. analítico — repo
 - Limites do modelo: 1ª ordem, linearidade, rigidez fissurada (NBR 6118) não considerada etc.
 
 ## MEF — convergência de malha
-Rodar ao menos 3 malhas (h, h/2, h/4); reportar a grandeza de interesse, a variação relativa
-e, quando possível, a extrapolação de Richardson. Só aceitar com variação < 2 % entre as duas mais finas.
+Rodar ao menos 3 malhas (h, h/2, h/4) com `verto_struct.fem.convergence.mesh_study`: valores, ordem observada,
+Richardson e GCI. Só aceitar com variação < 2 % entre as duas mais finas e GCI < 1 % (`aceito`).
+Não monitorar pontos singulares (sob pilar, sob carga concentrada/linear, cantos reentrantes).
 
 ## Auditoria de saída de software comercial
 1. Extrair reações totais e comparar com a soma das cargas (equilíbrio global).

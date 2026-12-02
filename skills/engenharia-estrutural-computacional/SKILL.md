@@ -26,7 +26,8 @@ com teste contra solução analítica, e proponha commit no repositório.
 | 2ª ordem P-Δ e carga crítica de flambagem elástica em 2D | `analise-estrutural-matricial` (`second_order=True`, `buckling`) |
 | Pórtico/treliça 3D linear | `analise-estrutural-matricial` (`verto_struct.frame3d`) |
 | 3D com 2ª ordem, não linear física, dinâmica | OpenSeesPy (validar com o motor em caso linear equivalente) |
-| Lajes, placas, cascas, chapas, sólidos | MEF (OpenSeesPy shell / CalculiX) + estudo de convergência de malha |
+| Lajes, radiers, chapas/vigas-parede, cascas | `elementos-finitos` (MITC4 / QM6 / OpenSeesPy) + convergência de malha obrigatória |
+| Sólidos 3D | CalculiX/OpenSees (fora do motor) + convergência de malha |
 | Dimensionamento (NBR 6118, 8800, 7190) | rotina própria rastreável — só após esforços validados |
 | Conferir resultado de TQS / Eberick / SAP2000 | modelo simplificado independente no motor + `validacao-estrutural` |
 | Qualquer resultado entregue | **sempre** `validacao-estrutural` antes |

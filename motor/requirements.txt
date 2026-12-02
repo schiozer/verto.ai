@@ -3,3 +3,4 @@ scipy>=1.11
 matplotlib>=3.8
 pytest>=8
 PyNiteFEA>=1.0
+openseespy>=3.5

@@ -8,6 +8,7 @@ verto.ai/
 └── skills/                # instruções das skills (Claude)
     ├── engenharia-estrutural-computacional/   # orquestrador + padrões Python (Skills 00/01)
     ├── analise-estrutural-matricial/          # Skill 02
+    ├── elementos-finitos/                     # Skill 03
     └── validacao-estrutural/                  # Skill 06
 ```
 
@@ -16,7 +17,7 @@ verto.ai/
 |---|---|---|
 | 1 | Fundação: modelo, álgebra linear, testes, rastreabilidade | ✅ |
 | 2 | Motor estrutural: pórticos/treliças 2D e 3D, rótulas, cargas na barra, temperatura, P-Δ, flambagem | ✅ |
-| 3 | MEF: placas, cascas, 2D/3D, convergência (Skill 03) | ⏳ |
+| 3 | MEF: placas MITC4, chapas QM6, cascas (OpenSeesPy), convergência (Skill 03) | ✅ |
 | 4 | Dimensionamento NBR 6118/8800/7190 (Skill 04) e integrações SAP2000/ETABS/IFC (Skill 05) | ⏳ |
 
 Começo rápido: ver `motor/README.md`.

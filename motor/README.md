@@ -1,7 +1,7 @@
 # verto_struct — Engenharia Estrutural Computacional (Verto.AI)
 
 Motor de análise estrutural em Python, construído com validação obrigatória.
-Versão 0.2.0 — Etapas 1, 2a e 2b do roadmap.
+Versão 0.3.0 — Etapas 1, 2 e 3 do roadmap.
 
 ## Arquivos (pasta `motor/`)
 
@@ -15,9 +15,17 @@ Versão 0.2.0 — Etapas 1, 2a e 2b do roadmap.
 | `verto_struct/analytical.py` | Soluções fechadas para benchmarking |
 | `verto_struct/plot.py` | Diagramas N, V, M (lado tracionado) e deformada |
 | `verto_struct/report.py` | Memorial de cálculo 2D (`memorial`) e 3D (`memorial3d`) com hash do modelo |
-| `tests/` | 60 testes — ver tabela de validação |
+| `verto_struct/fem/mesh.py` | Malhas Q4 estruturadas/mapeadas, seleção de nós |
+| `verto_struct/fem/plate.py` | Placa MITC4 (lajes, radiers): bordas, pilares, Winkler, cargas de área/linha/ponto, SPR, Wood-Armer, reações nas vigas |
+| `verto_struct/fem/membrane.py` | Chapa em estado plano (Q4 modos incompatíveis — QM6) |
+| `verto_struct/fem/shell_opensees.py` | Cascas via OpenSeesPy (ShellMITC4/ShellDKGQ) |
+| `verto_struct/fem/convergence.py` | Estudo de malha: Richardson, ordem observada, GCI |
+| `verto_struct/fem/analytical_plates.py` | Navier (Kirchhoff e Mindlin), placa engastada |
+| `verto_struct/fem/plot.py`, `fem/report.py` | Mapas de esforços/flecha e memorial de laje |
+| `tests/` | 77 testes — ver tabela de validação |
 | `examples/portico_exemplo.py` | Pórtico com casos G/Q/W, combinação, diagramas e memorial |
 | `examples/etapa2b_exemplo.py` | Galpão com rótula, cargas variadas, temperatura, P-Δ, flambagem + pórtico 3D |
+| `examples/etapa3_laje_exemplo.py` | Laje com parede, convergência, mapas, Wood-Armer, reações nas vigas |
 
 ## Instalar numa sessão nova
 1. `git clone https://github.com/schiozer/verto.ai` (o motor fica em `motor/`).
@@ -68,6 +76,13 @@ open("memorial.md", "w").write(memorial(r))
 | 3D: flexão nos dois eixos, torção, grelha em L, roll | fórmulas clássicas | ≤ 1e-9 |
 | 3D × 2D (pórtico plano) | motor 2D | ≤ 1e-9 |
 | Pórtico 2D com rótula + cargas variadas; pórtico espacial | PyNite (independente) | ≤ 1e-6 |
+| Placa apoiada (Mindlin/Kirchhoff), carga uniforme, pontual e linear | Navier | ≤ 0,1–0,5 % |
+| Placa engastada: flecha, momento no centro e na borda | Taylor & Govindjee / Timoshenko | ≤ 0,5 % |
+| Placa muito fina (a/h = 10⁴), malha distorcida, Winkler, laje lisa | Kirchhoff / exato / equilíbrio | ≤ 1 % |
+| Placa MITC4 × OpenSeesPy ShellMITC4 | OpenSees | 1e-9 |
+| Chapa: patch test (malha distorcida), flexão pura | exato | 1e-10 |
+| Chapa: balanço com cortante | Timoshenko | ≤ 2 % |
+| Casca de Scordelis-Lo | MacNeal & Harder (0,3024) | ≤ 1 % |
 
 ## Limitações atuais
 - Euler-Bernoulli (sem deformação por cisalhamento); seções constantes por barra.
@@ -75,10 +90,11 @@ open("memorial.md", "w").write(memorial(r))
   `buckling` com barras rotuladas usa Kg condensado em λ = 1 (aproximação): para flambagem prefira barras sem rótula.
 - 3D: só cargas nodais e uniformes em toda a barra; sem rótulas, temperatura e 2ª ordem no 3D.
 - Não linearidade física (fissuração, plasticidade) fora do escopo — tratar pela norma do material.
+- MEF: malhas de quadriláteros estruturadas/mapeadas (sem gerador automático para geometrias arbitrárias); placa e chapa lineares.
 
 ## Roadmap
 - [x] Etapa 1 — Fundação: modelo, álgebra linear, testes, rastreabilidade.
 - [x] Etapa 2a — Pórticos e treliças planas.
 - [x] Etapa 2b — Rótulas, cargas na barra, temperatura, P-Δ, flambagem, pórtico e treliça 3D.
-- [ ] Etapa 3 — MEF: placas/cascas (OpenSeesPy/CalculiX), convergência de malha.
+- [x] Etapa 3 — MEF: placas MITC4, chapas QM6, cascas (OpenSeesPy), convergência de malha.
 - [ ] Etapa 4 — Dimensionamento (NBR 6118, 8800, 7190), integração (SAP2000/ETABS API, IFC), relatórios.
