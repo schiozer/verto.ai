@@ -1,7 +1,7 @@
 # verto_struct — Engenharia Estrutural Computacional (Verto.AI)
 
 Motor de análise estrutural em Python, construído com validação obrigatória.
-Versão 0.5.0 — Etapas 1 a 4b (análise, MEF, dimensionamento de concreto, aço e madeira).
+Versão 0.6.0 — Etapas 1 a 5 (análise, MEF, dimensionamento e integração BIM/SAP2000/ETABS).
 
 ## Arquivos (pasta `motor/`)
 
@@ -30,11 +30,15 @@ Versão 0.5.0 — Etapas 1 a 4b (análise, MEF, dimensionamento de concreto, aç
 | `verto_struct/design/advanced.py` | Torção (17.5) e pilares 90 < λ ≤ 140 (M–N–1/r, fluência) |
 | `verto_struct/design/steel.py` | Aço NBR 8800:2024 — perfis I não esbeltos: tração, compressão, flexão, cortante, interação |
 | `verto_struct/design/timber.py` | Madeira NBR 7190-1:2022 — kmod, kc, flexão, cortante, flexo-compressão, estabilidade lateral |
+| `verto_struct/io/json_model.py` | Formato JSON do modelo (2D/3D): salvar, abrir, versionar |
+| `verto_struct/io/ifc.py` | IFC4: exporta físico + analítico; importa analítico ou eixos físicos |
+| `verto_struct/io/csi.py` | SAP2000/ETABS: gera script OAPI (comtypes) e audita reações/deslocamentos exportados |
 | `verto_struct/design/combos.py`, `design/report.py` | Combinações ELU/ELS (NBR 8681/6118) e memorial de dimensionamento |
-| `tests/` | 111 testes — ver tabela de validação |
+| `tests/` | 119 testes — ver tabela de validação |
 | `examples/portico_exemplo.py` | Pórtico com casos G/Q/W, combinação, diagramas e memorial |
 | `examples/etapa2b_exemplo.py` | Galpão com rótula, cargas variadas, temperatura, P-Δ, flambagem + pórtico 3D |
 | `examples/etapa3_laje_exemplo.py` | Laje com parede, convergência, mapas, Wood-Armer, reações nas vigas |
+| `examples/etapa5_integracao.py` | JSON, IFC4, script SAP2000 e auditoria |
 | `examples/etapa4_integrado.py` | Laje (MEF) → viga → pórtico → combinações → dimensionamento de viga, pilar e laje → memorial |
 
 ## Instalar numa sessão nova
@@ -105,6 +109,9 @@ open("memorial.md", "w").write(memorial(r))
 | Madeira: kc, resistências, flexo-compressão, viga | cálculo manual | exato |
 | Torção; e_cc (fluência) | cálculo manual | exato |
 | M–N–1/r: pico ≈ MRd do ELU; pilar-padrão acoplado satisfaz o ponto fixo | consistência | ≤ 3 % / 1e-6 |
+| JSON e IFC4 ida e volta (2D com rótula e momento; 3D com roll): reações idênticas | modelo original | ≤ 1e-9 |
+| IFC exportado × esquema IFC4 | ifcopenshell.validate | 0 erros |
+| Auditoria CSI: concordância e detecção de divergência injetada (+10 %) | dados sintéticos | exato |
 
 ## Limitações atuais
 - Euler-Bernoulli (sem deformação por cisalhamento); seções constantes por barra.
@@ -122,4 +129,4 @@ open("memorial.md", "w").write(memorial(r))
 - [x] Etapa 4a — Dimensionamento de concreto armado (NBR 6118:2023 + Em.1:2026) e memorial integrado.
 - [x] Etapa 4b — Aço (NBR 8800:2024, I não esbelto), madeira (NBR 7190-1:2022), torção, pilares 90 < λ ≤ 140.
 - [ ] Pendências normativas: área efetiva (aço esbelto), Mcr 2024, punção de borda/canto, ligações.
-- [ ] Etapa 5 — Integração (SAP2000/ETABS API, IFC), relatórios.
+- [x] Etapa 5 — Integração: JSON, IFC4 (ida e volta), SAP2000/ETABS (script OAPI + auditoria). Script OAPI ainda não executado em Windows.

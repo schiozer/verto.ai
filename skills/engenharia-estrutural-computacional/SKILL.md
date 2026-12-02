@@ -31,6 +31,7 @@ com teste contra solução analítica, e proponha commit no repositório.
 | Dimensionamento de concreto armado (NBR 6118:2023 + Em.1:2026) | `dimensionamento-concreto` — só após esforços validados |
 | Aço (NBR 8800:2024) e madeira (NBR 7190-1:2022) | `dimensionamento-aco-madeira` |
 | Conferir resultado de TQS / Eberick / SAP2000 | modelo simplificado independente no motor + `validacao-estrutural` |
+| Trazer/levar modelos (IFC, SAP2000/ETABS, JSON) | `integracao-software` |
 | Qualquer resultado entregue | **sempre** `validacao-estrutural` antes |
 
 ## 3. Fluxo obrigatório

@@ -11,6 +11,7 @@ verto.ai/
     ├── elementos-finitos/                     # Skill 03
     ├── dimensionamento-concreto/              # Skill 04
     ├── dimensionamento-aco-madeira/           # Skill 04b
+    ├── integracao-software/                   # Skill 05
     └── validacao-estrutural/                  # Skill 06
 ```
 
@@ -22,6 +23,6 @@ verto.ai/
 | 3 | MEF: placas MITC4, chapas QM6, cascas (OpenSeesPy), convergência (Skill 03) | ✅ |
 | 4a | Dimensionamento de concreto armado NBR 6118:2023 + Em.1:2026 (Skill 04) | ✅ |
 | 4b | Aço NBR 8800:2024, madeira NBR 7190-1:2022, torção, pilares esbeltos | ✅ |
-| 5 | Integrações SAP2000/ETABS/IFC (Skill 05) | ⏳ |
+| 5 | Integração: JSON, IFC4, SAP2000/ETABS OAPI + auditoria (Skill 05) | ✅ (OAPI a validar em Windows) |
 
 Começo rápido: ver `motor/README.md`.
