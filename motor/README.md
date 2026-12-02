@@ -1,7 +1,7 @@
 # verto_struct — Engenharia Estrutural Computacional (Verto.AI)
 
 Motor de análise estrutural em Python, construído com validação obrigatória.
-Versão 0.4.0 — Etapas 1 a 4a do roadmap (análise, MEF e dimensionamento de concreto armado).
+Versão 0.5.0 — Etapas 1 a 4b (análise, MEF, dimensionamento de concreto, aço e madeira).
 
 ## Arquivos (pasta `motor/`)
 
@@ -27,8 +27,11 @@ Versão 0.4.0 — Etapas 1 a 4a do roadmap (análise, MEF e dimensionamento de c
 | `verto_struct/design/beam.py` | Vigas: flexão (retangular/T, armadura dupla), cortante modelo I, fissuração, flecha |
 | `verto_struct/design/column.py` | Pilares: λ, λ1, αb, M1d,mín, 2ª ordem local (curvatura e κ), dimensionamento oblíquo |
 | `verto_struct/design/slab.py` | Lajes: armadura por metro (tabela 19.1), punção em pilar interno |
+| `verto_struct/design/advanced.py` | Torção (17.5) e pilares 90 < λ ≤ 140 (M–N–1/r, fluência) |
+| `verto_struct/design/steel.py` | Aço NBR 8800:2024 — perfis I não esbeltos: tração, compressão, flexão, cortante, interação |
+| `verto_struct/design/timber.py` | Madeira NBR 7190-1:2022 — kmod, kc, flexão, cortante, flexo-compressão, estabilidade lateral |
 | `verto_struct/design/combos.py`, `design/report.py` | Combinações ELU/ELS (NBR 8681/6118) e memorial de dimensionamento |
-| `tests/` | 99 testes — ver tabela de validação |
+| `tests/` | 111 testes — ver tabela de validação |
 | `examples/portico_exemplo.py` | Pórtico com casos G/Q/W, combinação, diagramas e memorial |
 | `examples/etapa2b_exemplo.py` | Galpão com rótula, cargas variadas, temperatura, P-Δ, flambagem + pórtico 3D |
 | `examples/etapa3_laje_exemplo.py` | Laje com parede, convergência, mapas, Wood-Armer, reações nas vigas |
@@ -98,6 +101,10 @@ open("memorial.md", "w").write(memorial(r))
 | 2ª ordem local: curvatura (fórmula) e κ (equação implícita) | NBR 6118 15.8.3.3 | ≤ 1e-9 |
 | Pilar: todas as situações de cálculo verificadas com a armadura adotada | fibras | η ≤ 1 |
 | Punção pilar interno, K tabela 19.2; combinações ELU/ELS | cálculo manual | exato |
+| Aço: Ney × autovalor de flambagem do motor; χ contínua; Mcr(λr) = Mr | modelo independente / consistência | ≤ 1e-4 / 5e-3 |
+| Madeira: kc, resistências, flexo-compressão, viga | cálculo manual | exato |
+| Torção; e_cc (fluência) | cálculo manual | exato |
+| M–N–1/r: pico ≈ MRd do ELU; pilar-padrão acoplado satisfaz o ponto fixo | consistência | ≤ 3 % / 1e-6 |
 
 ## Limitações atuais
 - Euler-Bernoulli (sem deformação por cisalhamento); seções constantes por barra.
@@ -113,5 +120,6 @@ open("memorial.md", "w").write(memorial(r))
 - [x] Etapa 2b — Rótulas, cargas na barra, temperatura, P-Δ, flambagem, pórtico e treliça 3D.
 - [x] Etapa 3 — MEF: placas MITC4, chapas QM6, cascas (OpenSeesPy), convergência de malha.
 - [x] Etapa 4a — Dimensionamento de concreto armado (NBR 6118:2023 + Em.1:2026) e memorial integrado.
-- [ ] Etapa 4b — Aço (NBR 8800), madeira (NBR 7190:2022), torção, pilares λ > 90, punção de borda/canto.
+- [x] Etapa 4b — Aço (NBR 8800:2024, I não esbelto), madeira (NBR 7190-1:2022), torção, pilares 90 < λ ≤ 140.
+- [ ] Pendências normativas: área efetiva (aço esbelto), Mcr 2024, punção de borda/canto, ligações.
 - [ ] Etapa 5 — Integração (SAP2000/ETABS API, IFC), relatórios.

@@ -10,6 +10,7 @@ verto.ai/
     ├── analise-estrutural-matricial/          # Skill 02
     ├── elementos-finitos/                     # Skill 03
     ├── dimensionamento-concreto/              # Skill 04
+    ├── dimensionamento-aco-madeira/           # Skill 04b
     └── validacao-estrutural/                  # Skill 06
 ```
 
@@ -20,7 +21,7 @@ verto.ai/
 | 2 | Motor estrutural: pórticos/treliças 2D e 3D, rótulas, cargas na barra, temperatura, P-Δ, flambagem | ✅ |
 | 3 | MEF: placas MITC4, chapas QM6, cascas (OpenSeesPy), convergência (Skill 03) | ✅ |
 | 4a | Dimensionamento de concreto armado NBR 6118:2023 + Em.1:2026 (Skill 04) | ✅ |
-| 4b | Aço NBR 8800, madeira NBR 7190 | ⏳ |
+| 4b | Aço NBR 8800:2024, madeira NBR 7190-1:2022, torção, pilares esbeltos | ✅ |
 | 5 | Integrações SAP2000/ETABS/IFC (Skill 05) | ⏳ |
 
 Começo rápido: ver `motor/README.md`.

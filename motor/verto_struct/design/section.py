@@ -223,3 +223,49 @@ def design_scale(section: RCSection, Nd, Mxd, Myd, s_max: float = 50.0) -> dict:
         if hi / lo < 1 + 1e-4:
             break
     return {"ok": True, "s": hi, "As": section.As * hi}
+
+
+def moment_for_curvature(section: RCSection, Nd: float, kappa: float, angle: float = math.pi / 2,
+                         stress_factor: float = 1.0):
+    """M para curvatura κ [1/m] e normal Nd (relação M, N, 1/r), plano de flexão definido por 'angle'.
+
+    stress_factor multiplica o diagrama do concreto (1,0 = diagrama de cálculo 0,85·ηc·fcd).
+    Retorna (M, ε_c,máx, ε_s,mín) ou None se não houver ε0 que equilibre Nd dentro dos limites últimos.
+    """
+    u = np.array([math.cos(angle), math.sin(angle)])
+    pc = section._cx * u[0] + section._cy * u[1]
+    pb = section._bx * u[0] + section._by * u[1]
+    c, s = section.concrete, section.steel
+
+    def N_of(e0):
+        ec, eb = e0 + kappa * pc, e0 + kappa * pb
+        sc = c.stress(ec) * stress_factor
+        sb = s.stress(eb) - c.stress(eb) * stress_factor
+        return (sc * section._ca).sum() + (sb * section._ba).sum(), ec, eb, sc, sb
+
+    lo, hi = -0.02, 0.01
+    if not N_of(lo)[0] <= Nd <= N_of(hi)[0]:
+        return None
+    for _ in range(80):
+        mid = 0.5 * (lo + hi)
+        if N_of(mid)[0] < Nd:
+            lo = mid
+        else:
+            hi = mid
+    N, ec, eb, sc, sb = N_of(0.5 * (lo + hi))
+    M = (sc * section._ca * pc).sum() + (sb * section._ba * pb).sum()
+    return M, float(ec.max()), float(eb.min()) if len(eb) else 0.0
+
+
+def m_n_1r_curve(section: RCSection, Nd: float, angle: float = math.pi / 2, stress_factor: float = 1.0,
+                 n: int = 80):
+    """Curva (1/r, M) para N = Nd até atingir εcu no concreto ou εsu no aço."""
+    c, s = section.concrete, section.steel
+    size = np.ptp(section._poly @ np.array([math.cos(angle), math.sin(angle)]))
+    pts = [(0.0, 0.0)]
+    for k in np.linspace(1e-6, 0.03 / size, n):
+        r = moment_for_curvature(section, Nd, k, angle, stress_factor)
+        if r is None or r[1] > c.eps_cu or r[2] < -s.eps_su:
+            break
+        pts.append((k, r[0]))
+    return np.array(pts)

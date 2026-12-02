@@ -43,6 +43,12 @@ res = {k: solve(m, factors=f) for k, f in elu.items()}    # uma análise por com
   (ρmín da tabela 19.1; tipo: negativa, positiva_bidirecional, positiva_principal, secundaria).
   Momento negativo de borda: usar `edge_distribution` (reações), não o campo extrapolado.
 - **Punção:** `puncao_pilar_interno(Fsd, c1, c2, d, ρx, ρy, conc, Msd1, Msd2)` (contornos C e C').
+- **Torção:** `advanced.torcao_retangular(TSd, VSd, bw, h, c1, conc, aco, VRd2)` — θ = 45°, he pela Em.1:2026,
+  interação com cortante.
+- **Pilares 90 < λ ≤ 140:** `advanced.pilar_padrao_mn1r(sec, Nd, M1d_A, αb, le, h, e_cc)` (curva M–N–1/r da
+  seção por fibras) + `advanced.excentricidade_fluencia(Nsg, Msg, ea, le, Ic, conc, φ)` (15.8.4, obrigatória
+  para λ > 90). CONFERIR em 15.3.1 o diagrama prescrito para a relação M–N–1/r; padrão = diagrama de cálculo
+  (conservador).
 - **Memorial:** `rep.memorial(titulo, [rep.secao(titulo, resultado, resumo), ...])`.
 - Exemplo completo: `motor/examples/etapa4_integrado.py` (laje MEF → reação real na viga → pórtico →
   combinações → viga, pilar e laje → memorial).
@@ -51,8 +57,9 @@ res = {k: solve(m, factors=f) for k, f in elu.items()}    # uma análise por com
 Redação revisada em 2023/2026 e ainda não conferida no texto oficial: cortante modelo I (17.4.2.2), flecha
 imediata (17.3.2.1.1), tabela 11.1 (γf), punção em pilares de borda/canto (19.5.2.3 — não implementada).
 Implementado e conferido: ηc (8.2.10.1), parâmetros de alta resistência, As+As' ≤ 4 % Ac (17.3.5.2.4, Em.1:2026),
-x/d limite (14.6.4.3). Fora do escopo atual: torção, pilares com λ > 90 (exige M-N-1/r / método geral),
-pilares-parede, protensão, consolos, blocos, ancoragem/detalhamento completo, aço (NBR 8800) e madeira (NBR 7190).
+x/d limite (14.6.4.3), he da torção (17.5.1.4.1, Em.1:2026). Fora do escopo atual: λ > 140 (método geral),
+pilares-parede, protensão, consolos, blocos, ancoragem/detalhamento completo. Aço e madeira: skill
+`dimensionamento-aco-madeira`.
 
 ## Julgamento de engenharia (sempre)
 - Conferir ordem de grandeza: ρ de vigas 0,15 %–2 %; pilares 0,4 %–4 %; lajes ≥ ρmín.
