@@ -1,7 +1,7 @@
 # verto_struct — Engenharia Estrutural Computacional (Verto.AI)
 
 Motor de análise estrutural em Python, construído com validação obrigatória.
-Versão 0.3.0 — Etapas 1, 2 e 3 do roadmap.
+Versão 0.4.0 — Etapas 1 a 4a do roadmap (análise, MEF e dimensionamento de concreto armado).
 
 ## Arquivos (pasta `motor/`)
 
@@ -22,10 +22,17 @@ Versão 0.3.0 — Etapas 1, 2 e 3 do roadmap.
 | `verto_struct/fem/convergence.py` | Estudo de malha: Richardson, ordem observada, GCI |
 | `verto_struct/fem/analytical_plates.py` | Navier (Kirchhoff e Mindlin), placa engastada |
 | `verto_struct/fem/plot.py`, `fem/report.py` | Mapas de esforços/flecha e memorial de laje |
-| `tests/` | 77 testes — ver tabela de validação |
+| `verto_struct/design/materials.py` | Concreto (NBR 6118:2023, ηc, C20–C90) e aço; passos rastreáveis |
+| `verto_struct/design/section.py` | Seção por fibras: flexão composta normal e oblíqua (ELU), área mínima |
+| `verto_struct/design/beam.py` | Vigas: flexão (retangular/T, armadura dupla), cortante modelo I, fissuração, flecha |
+| `verto_struct/design/column.py` | Pilares: λ, λ1, αb, M1d,mín, 2ª ordem local (curvatura e κ), dimensionamento oblíquo |
+| `verto_struct/design/slab.py` | Lajes: armadura por metro (tabela 19.1), punção em pilar interno |
+| `verto_struct/design/combos.py`, `design/report.py` | Combinações ELU/ELS (NBR 8681/6118) e memorial de dimensionamento |
+| `tests/` | 99 testes — ver tabela de validação |
 | `examples/portico_exemplo.py` | Pórtico com casos G/Q/W, combinação, diagramas e memorial |
 | `examples/etapa2b_exemplo.py` | Galpão com rótula, cargas variadas, temperatura, P-Δ, flambagem + pórtico 3D |
 | `examples/etapa3_laje_exemplo.py` | Laje com parede, convergência, mapas, Wood-Armer, reações nas vigas |
+| `examples/etapa4_integrado.py` | Laje (MEF) → viga → pórtico → combinações → dimensionamento de viga, pilar e laje → memorial |
 
 ## Instalar numa sessão nova
 1. `git clone https://github.com/schiozer/verto.ai` (o motor fica em `motor/`).
@@ -83,6 +90,14 @@ open("memorial.md", "w").write(memorial(r))
 | Chapa: patch test (malha distorcida), flexão pura | exato | 1e-10 |
 | Chapa: balanço com cortante | Timoshenko | ≤ 2 % |
 | Casca de Scordelis-Lo | MacNeal & Harder (0,3024) | ≤ 1 % |
+| Materiais NBR 6118 (fctm, Eci, Ecs, ηc, εc2, εcu, n, λ, αc) | expressões e tabela de ηc | exato |
+| Flexão: KMD/KX/KZ; armadura dupla (ΣF, ΣM); T | equilíbrio / tabela clássica | ≤ 1e-9 |
+| Bloco retangular × fibras parábola-retângulo (C25–C80, T) | modelo independente | ≤ 3–4 % |
+| Fibras × integral analítica do diagrama parábola-retângulo | analítico | ≤ 0,2 % |
+| Cortante modelo I, estádio II, fissuração, flecha (Branson, αf) | cálculo manual | exato |
+| 2ª ordem local: curvatura (fórmula) e κ (equação implícita) | NBR 6118 15.8.3.3 | ≤ 1e-9 |
+| Pilar: todas as situações de cálculo verificadas com a armadura adotada | fibras | η ≤ 1 |
+| Punção pilar interno, K tabela 19.2; combinações ELU/ELS | cálculo manual | exato |
 
 ## Limitações atuais
 - Euler-Bernoulli (sem deformação por cisalhamento); seções constantes por barra.
@@ -97,4 +112,6 @@ open("memorial.md", "w").write(memorial(r))
 - [x] Etapa 2a — Pórticos e treliças planas.
 - [x] Etapa 2b — Rótulas, cargas na barra, temperatura, P-Δ, flambagem, pórtico e treliça 3D.
 - [x] Etapa 3 — MEF: placas MITC4, chapas QM6, cascas (OpenSeesPy), convergência de malha.
-- [ ] Etapa 4 — Dimensionamento (NBR 6118, 8800, 7190), integração (SAP2000/ETABS API, IFC), relatórios.
+- [x] Etapa 4a — Dimensionamento de concreto armado (NBR 6118:2023 + Em.1:2026) e memorial integrado.
+- [ ] Etapa 4b — Aço (NBR 8800), madeira (NBR 7190:2022), torção, pilares λ > 90, punção de borda/canto.
+- [ ] Etapa 5 — Integração (SAP2000/ETABS API, IFC), relatórios.

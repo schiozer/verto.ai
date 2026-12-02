@@ -2,7 +2,7 @@
 
 Etapa 1-2 do roadmap de Engenharia Estrutural Computacional do projeto Verto.AI.
 """
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 from .model import Model, Material, Section, ModelError  # noqa: E402
 from .solver import solve, solve_cases, combine, buckling, MechanismError, StabilityError  # noqa: E402
