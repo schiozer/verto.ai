@@ -43,3 +43,17 @@ Para cada item: confirmar ("está certo") ou enviar trecho/valor correto → aju
 ## Já conferido e incorporado
 ηc (8.2.10.1, 2023); parâmetros de concreto de alta resistência; As + As' ≤ 4 % Ac (17.3.5.2.4, Em.1:2026);
 he da torção (17.5.1.4.1, Em.1:2026); χ da compressão inalterado na NBR 8800:2024.
+
+## 5. Fundações — NBR 6122:2022 / NBR 6118:2023 (22.6, 22.7)
+
+| # | Item | Valor adotado | Onde |
+|---|------|---------------|------|
+| 5.1 | Acréscimo de tensão na borda da sapata | σmáx ≤ 1,3·σadm | `sapata_isolada` |
+| 5.2 | Área mínima comprimida sob a sapata | ≥ 2/3 da base | `sapata_isolada` |
+| 5.3 | Armadura mínima de sapata | 0,10 %·b·h | `sapata_isolada` |
+| 5.4 | Limite da biela junto ao pilar (Blévot) | 1,4 / 1,75 / 2,1·Kr·fcd (2/3/4 estacas), Kr = 0,95 | `bloco_estacas` |
+| 5.5 | Limite da biela junto à estaca | 0,85·Kr·fcd | `bloco_estacas` |
+| 5.6 | Fator de segurança global (métodos semiempíricos) | FS = 2 | `capacidade_estaca` |
+| 5.7 | Décourt-Quaresma: Qadm | mín(Qult/2; Rp/4 + Rl/1,3) | `capacidade_estaca` |
+| 5.8 | Décourt (1996): α e β por tipo de estaca | tabela `DQ_AB` | `foundations.py` |
+| 5.9 | Aoki-Velloso: K, α, F1, F2 | Cintra & Aoki (2010) | `AOKI_SOLO`, `AOKI_ESTACA` |

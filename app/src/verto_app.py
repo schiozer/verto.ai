@@ -17,6 +17,8 @@ from verto_struct.design.column import pilar_retangular
 from verto_struct.design.materials import BITOLAS, Concrete, Steel, bar_area, choose_bars
 from verto_struct.design.section import RCSection
 from verto_struct.design.slab import armadura_laje, puncao_pilar_interno
+from verto_struct.design.foundations import (AOKI_ESTACA, AOKI_SOLO, bloco_estacas, capacidade_estaca, sapata_isolada,
+                                             tensoes_solo)
 
 PSI = {"residencial": (0.5, 0.4, 0.3), "comercial": (0.7, 0.6, 0.4), "biblioteca": (0.8, 0.7, 0.6)}
 
@@ -295,6 +297,79 @@ def puncao(d: dict) -> dict:
                    "avisos": ["Pilares de borda e de canto não implementados (NBR 6118:2023, 19.5.2.3 — pendente)."]})
 
 
+# ------------------------------------------------------------------ FUNDAÇÕES
+AVISO_FUND = ("Fatores de segurança, acréscimo de tensão na borda (1,3·σadm), área comprimida ≥ 2/3 e limites das bielas "
+              "seguem a prática consolidada — CONFERIR no texto da NBR 6122:2022 e NBR 6118:2023 (22.6/22.7).")
+
+
+def sapata(d: dict) -> dict:
+    c, s = Concrete(float(d["fck"])), Steel()
+    Nk, Mx, My = float(d["Nk"]), float(d.get("Mxk", 0)), float(d.get("Myk", 0))
+    r = sapata_isolada(Nk, float(d["ap"]), float(d["bp"]), float(d["sigma_adm"]), c, s, Mxk=Mx, Myk=My,
+                       cobrimento=float(d.get("cobrimento", 0.05)))
+    if "A" not in r:
+        return {"ok": False, "erro": r.get("motivo", "sem solução")}
+    t = tensoes_solo(Nk * 1.05, Mx, My, r["A"], r["B"], n=24)
+    avisos = [AVISO_FUND, "σadm deve vir do estudo geotécnico (sondagem/ensaios), NBR 6122:2022."]
+    if r["tau_util"] > 1:
+        avisos.append("Compressão diagonal excedida: aumente a altura ou a seção do pilar.")
+    return _clean({"ok": r["ok"], "A": r["A"], "B": r["B"], "h": r["h"], "h0": r["h0"], "d": r["d"],
+                   "sigma_max": r["sigma_max"], "sigma_min": r["sigma_min"], "sigma_med": r["sigma_med"],
+                   "frac": r["frac_comprimida"] * 100, "arm_x": r["armadura"]["x"], "arm_y": r["armadura"]["y"],
+                   "tau_util": r["tau_util"], "ap": float(d["ap"]), "bp": float(d["bp"]), "sigma_adm": float(d["sigma_adm"]),
+                   "mapa": t["grade"][::-1].tolist(),
+                   "memorial": [_sec("Sapata isolada rígida", r)], "avisos": avisos})
+
+
+def bloco(d: dict) -> dict:
+    c, s = Concrete(float(d["fck"])), Steel()
+    e = float(d.get("e", 0)) or None
+    Q = float(d.get("Qadm", 0)) or None
+    r = bloco_estacas(float(d["Nd"]), int(d["n"]), float(d["ap"]), float(d["phi_e"]), c, s, e=e,
+                      Mxd=float(d.get("Mxd", 0)), Myd=float(d.get("Myd", 0)), Q_adm=Q)
+    barras, _, _ = _barras_txt(r["As_cm2"] / 1e4)
+    avisos = [AVISO_FUND, "Bloco rígido (método das bielas). Armadura do tirante sobre as estacas, ancorada além do "
+              "eixo; prever armadura de suspensão, malha inferior e estribos laterais (NBR 6118:2023, 22.7.4)."]
+    if r["tracao_em_estaca"]:
+        avisos.append("Há estaca tracionada: verificar a estaca e a ligação à tração.")
+    return _clean({"ok": r["ok"], "n": r["n"], "e": r["e"], "d": r["d"], "h": r["h"], "theta": r["theta"],
+                   "T": r["T"], "As": r["As_cm2"], "barras": barras, "s_pil": r["sigma_pilar"], "s_est": r["sigma_estaca"],
+                   "lim_pil": r["lim_pilar"], "lim_est": r["lim_estaca"], "Ni": r["N_estacas"], "pos": r["posicoes"],
+                   "ap": float(d["ap"]), "phi_e": float(d["phi_e"]), "Qadm": Q,
+                   "memorial": [_sec(f"Bloco sobre {r['n']} estacas (Blévot)", r)], "avisos": avisos})
+
+
+def _perfil(txt: str):
+    spt, solos = [], []
+    for i, ln in enumerate(l for l in txt.splitlines() if l.strip()):
+        partes = ln.replace(";", " ").replace("\t", " ").split(None, 1)
+        if len(partes) < 2:
+            raise ValueError(f"Linha {i + 1}: use 'N_SPT tipo de solo' (ex.: 12 areia siltosa).")
+        solo = " ".join(partes[1].lower().split())
+        if solo not in AOKI_SOLO:
+            raise ValueError(f"Linha {i + 1}: solo '{solo}' não reconhecido. Opções: " + ", ".join(AOKI_SOLO))
+        spt.append(int(float(partes[0].replace(",", "."))))
+        solos.append(solo)
+    return spt, solos
+
+
+def estaca(d: dict) -> dict:
+    spt, solos = _perfil(d["perfil"])
+    D, L, tipo, FS = float(d["D"]), float(d["L"]), d["tipo"], float(d.get("FS", 2))
+    r = capacidade_estaca(spt, solos, D, L, tipo, FS)
+    curva = []
+    for Li in range(2, len(spt)):
+        q = capacidade_estaca(spt, solos, D, Li, tipo, FS)
+        curva.append([Li, q["metodos"]["aoki"]["Qadm"], q["metodos"]["decourt"]["Qadm"]])
+    m = r["metodos"]
+    tab = [[k, v["Rp"], v["Rl"], v["Qult"], v["Qadm"]] for k, v in (("Aoki-Velloso", m["aoki"]), ("Décourt-Quaresma", m["decourt"]))]
+    avisos = ["Capacidade geotécnica apenas. Verificar também a resistência estrutural da estaca (NBR 6122:2022, "
+              "tabela de tensões/fck máximos por tipo) e recalques.",
+              "FS = 2 para métodos semiempíricos; com prova de carga a NBR 6122 permite fatores menores — CONFERIR."]
+    return _clean({"ok": True, "Qadm": r["Qadm"], "tabela": tab, "curva": curva, "L": L, "spt": spt, "solos": solos,
+                   "memorial": [_sec(f"Estaca {tipo} φ{D * 100:.0f} cm, L = {L:g} m", r)], "avisos": avisos})
+
+
 def _virgula(o):
     """Bitolas no padrão brasileiro: φ6,3 / φ12,5."""
     import re
@@ -309,7 +384,8 @@ def _virgula(o):
 
 def run(nome: str, payload: str) -> str:
     try:
-        fn = {"viga": viga, "pilar": pilar, "laje": laje, "puncao": puncao}[nome]
+        fn = {"viga": viga, "pilar": pilar, "laje": laje, "puncao": puncao,
+              "sapata": sapata, "bloco": bloco, "estaca": estaca}[nome]
         return json.dumps(_virgula(fn(json.loads(payload))), ensure_ascii=False)
     except Exception as exc:     # mensagem legível na página
         return json.dumps({"ok": False, "erro": f"{type(exc).__name__}: {exc}"}, ensure_ascii=False)
