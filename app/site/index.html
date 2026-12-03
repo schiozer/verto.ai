@@ -37,7 +37,7 @@ nav a:focus-visible{outline:3px solid #fff;outline-offset:-3px}
   <div class="top"><h1>Calculadora estrutural</h1><div id="engine" role="status">Preparando o motor de cálculo…</div></div>
   <nav aria-label="Elementos">
     <a href="#viga" data-t="viga">Viga contínua</a><a href="#pilar" data-t="pilar">Pilar</a>
-    <a href="#laje" data-t="laje">Laje</a><a href="#puncao" data-t="puncao">Punção</a><a href="#sapata" data-t="sapata">Sapata</a><a href="#bloco" data-t="bloco">Bloco</a><a href="#estaca" data-t="estaca">Estaca</a><a href="#vento" data-t="vento">Vento e γz</a><a href="#sobre" data-t="sobre">Sobre</a>
+    <a href="#laje" data-t="laje">Laje</a><a href="#puncao" data-t="puncao">Punção</a><a href="#sapata" data-t="sapata">Sapata</a><a href="#bloco" data-t="bloco">Bloco</a><a href="#estaca" data-t="estaca">Estaca</a><a href="#vento" data-t="vento">Vento e γz</a><a href="#escada" data-t="escada">Escada</a><a href="#reservatorio" data-t="reservatorio">Reservatório</a><a href="#sobre" data-t="sobre">Sobre</a>
   </nav>
 </header>
 
@@ -284,10 +284,55 @@ details summary{cursor:pointer;font-weight:600;font-size:17px;min-height:32px}
   </div>
 </section>
 
+<section class="band" id="t-escada" hidden>
+  <div class="grid">
+    <form data-calc="escada">
+      <h2>Escada (laje armada longitudinalmente)</h2>
+      <div class="row2"><label class="f"><span>Espelho e (cm)</span><input name="espelho" value="17,5" inputmode="decimal"></label>
+      <label class="f"><span>Piso p (cm)</span><input name="piso" value="28" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Nº de espelhos do lance</span><input name="n_espelhos" value="14" inputmode="numeric"></label>
+      <label class="f"><span>Espessura da laje h (cm)</span><input name="h" value="15" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Patamar no início (m; 0 = sem)</span><input name="patamar_ini" value="0" inputmode="decimal"></label>
+      <label class="f"><span>Patamar no fim (m; 0 = sem)</span><input name="patamar_fim" value="0" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Revestimento (kN/m²)</span><input name="revestimento" value="1" inputmode="decimal"></label>
+      <label class="f"><span>Sobrecarga q (kN/m²)</span><input name="q" value="2,5" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>fck (MPa)</span><input name="fck" value="25" inputmode="decimal"></label>
+      <label class="f"><span>Cobrimento (cm)</span><input name="cobrimento" value="2,5" inputmode="decimal"></label></div>
+      <label class="f"><span>Uso</span><select name="uso"><option value="residencial">Residencial</option><option value="comercial">Comercial</option></select></label>
+      <button type="submit">Calcular escada</button>
+      <p class="hint">Apoiada nas vigas das duas pontas. O patamar fica na mesma laje do lance (escada em um só vão).</p>
+    </form>
+    <div class="res" id="r-escada"><div class="empty">O perfil da escada, as armaduras, a flecha e a carga nas vigas aparecem aqui.</div></div>
+  </div>
+</section>
+
+<section class="band" id="t-reservatorio" hidden>
+  <div class="grid">
+    <form data-calc="reservatorio">
+      <h2>Reservatório retangular</h2>
+      <div class="row2"><label class="f"><span>Vão a (m, entre eixos)</span><input name="a" value="3" inputmode="decimal"></label>
+      <label class="f"><span>Vão b (m, entre eixos)</span><input name="b" value="2,5" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Altura da parede (m)</span><input name="H" value="2" inputmode="decimal"></label>
+      <label class="f"><span>Lâmina d'água (m)</span><input name="H_agua" value="1,8" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Espessura parede (cm)</span><input name="hp" value="15" inputmode="decimal"></label>
+      <label class="f"><span>Espessura fundo (cm)</span><input name="hf" value="15" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Tampa</span><select name="tampa"><option value="sim">Com tampa de concreto</option><option value="nao">Sem tampa</option></select></label>
+      <label class="f"><span>Espessura tampa (cm)</span><input name="ht" value="10" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Sobrecarga na tampa (kN/m²)</span><input name="q_tampa" value="1" inputmode="decimal"></label>
+      <label class="f"><span>Fissura máxima wk (mm)</span><input name="wk_lim" value="0,2" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>fck (MPa)</span><input name="fck" value="30" inputmode="decimal"></label>
+      <label class="f"><span>Cobrimento (cm)</span><input name="cobrimento" value="3" inputmode="decimal"></label></div>
+      <button type="submit">Calcular reservatório</button>
+      <p class="hint">Calcula paredes, fundo e tampa por elementos finitos. Na 1ª vez baixa ~30 MB (SciPy).</p>
+    </form>
+    <div class="res" id="r-reservatorio"><div class="empty">As armaduras de cada face, com a verificação de fissuras, aparecem aqui.</div></div>
+  </div>
+</section>
+
 <section class="band" id="t-sobre" hidden>
   <div style="max-width:70ch;display:grid;gap:12px">
     <h2>Sobre esta calculadora</h2>
-    <p>Os cálculos usam o motor <b>verto_struct</b> (repositório schiozer/verto.ai), o mesmo validado por 137 testes automáticos contra soluções clássicas e outros programas. Ele roda dentro do seu navegador: nada é enviado para fora.</p>
+    <p>Os cálculos usam o motor <b>verto_struct</b> (repositório schiozer/verto.ai), o mesmo validado por 142 testes automáticos contra soluções clássicas e outros programas. Ele roda dentro do seu navegador: nada é enviado para fora.</p>
     <p>Normas de referência: ABNT NBR 6118:2023 + Emenda 1:2026 e, nas fundações, NBR 6122:2022; no vento, NBR 6123:2023, com os métodos de Blévot, Aoki-Velloso e Décourt-Quaresma. Alguns itens aguardam conferência no texto oficial (cortante modelo I, flecha, tabela 11.1, punção de borda/canto, tabela 19.1) — ver REVISAO_NORMATIVA.md no repositório.</p>
     <p><b>Os resultados são estudo preliminar / pré-dimensionamento</b> e não substituem o projeto assinado por engenheiro habilitado, com ART.</p>
   </div>
@@ -324,8 +369,8 @@ self.onmessage = async (e) => {
       py.runPython("import sys; sys.path.insert(0, '/home/pyodide/py'); import verto_app");
       self.postMessage({type: "ready"});
     } else if (m.type === "run") {
-      if (m.nome === "laje" && !scipy) {
-        self.postMessage({type: "progress", msg: "Baixando SciPy para a laje (só na 1ª vez)…"});
+      if ((m.nome === "laje" || m.nome === "reservatorio") && !scipy) {
+        self.postMessage({type: "progress", msg: "Baixando SciPy para o cálculo por elementos finitos (só na 1ª vez)…"});
         await py.loadPackage(["scipy"]);
         scipy = true;
       }
@@ -364,7 +409,7 @@ function calc(nome, payload) {
 }
 
 /* ---------------- abas ---------------- */
-const TABS = ["viga", "pilar", "laje", "puncao", "sapata", "bloco", "estaca", "vento", "sobre"];
+const TABS = ["viga", "pilar", "laje", "puncao", "sapata", "bloco", "estaca", "vento", "escada", "reservatorio", "sobre"];
 function route() {
   const t = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "viga";
   TABS.forEach(x => { $("#t-" + x).hidden = x !== t; });
@@ -381,11 +426,11 @@ document.querySelectorAll("form[data-calc]").forEach(f => {
 });
 
 /* ---------------- montagem dos dados ---------------- */
-const CM = ["bw", "h", "cobrimento", "b", "c1", "c2", "d", "ap", "bp", "phi_e", "e", "D", "pb", "ph", "vb", "vh"];
+const CM = ["bw", "h", "cobrimento", "b", "c1", "c2", "d", "ap", "bp", "phi_e", "e", "D", "pb", "ph", "vb", "vh", "espelho", "piso", "hp", "hf", "ht"];
 function payload(f) {
   const k = f.dataset.calc, raw = Object.fromEntries(new FormData(f).entries()), p = {};
   for (const [n, v] of Object.entries(raw)) {
-    if (["extremos", "uso", "metodo", "b0", "b1", "b2", "b3", "tipo", "perfil"].includes(n)) { p[n] = v; continue; }
+    if (["extremos", "uso", "metodo", "b0", "b1", "b2", "b3", "tipo", "perfil", "tampa"].includes(n)) { p[n] = v; continue; }
     if (n === "vaos") { p.vaos = v.split(/[;\s]+/).filter(Boolean).map(num); continue; }
     let x = num(v);
     if (!isFinite(x)) throw new Error("Valor inválido em “" + n + "”.");
@@ -407,7 +452,7 @@ function memoHTML(r) {
   s.passos.map(q => `<tr><td>${esc(q[0])}</td><td><code>${esc(q[1])}</code></td><td class="n">${typeof q[2] === "number" ? esc(fmt(q[2], 4)) : esc(q[2] ?? "")} ${esc(q[3])}</td><td>${esc(q[4])}</td></tr>`).join("")}</tbody></table></div>`).join("");
 }
 function memoDoc(k, r) {
-  const t = {viga: "Viga contínua", pilar: "Pilar", laje: "Laje maciça", puncao: "Punção", sapata: "Sapata isolada", bloco: "Bloco sobre estacas", estaca: "Capacidade de carga de estaca", vento: "Vento e estabilidade global"}[k];
+  const t = {viga: "Viga contínua", pilar: "Pilar", laje: "Laje maciça", puncao: "Punção", sapata: "Sapata isolada", bloco: "Bloco sobre estacas", estaca: "Capacidade de carga de estaca", vento: "Vento e estabilidade global", escada: "Escada", reservatorio: "Reservatório retangular"}[k];
   const hoje = new Date().toLocaleDateString("pt-BR");
   return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Memorial — ${esc(t)}</title>
 <style>body{font:12pt/1.45 Arial,sans-serif;margin:2cm;color:#000}h1{font-size:18pt;margin:0}h4{font-size:12pt;margin:14pt 0 4pt}
@@ -596,7 +641,43 @@ function drawVento(s, W, H, r) {
   s.innerHTML = o;
 }
 
+function drawEscada(s, W, H, r) {
+  const g = r.geo, ink = css("--ink"), mut = css("--mut"), acc = css("--blue");
+  const L = r.L, Ht = (g.n) * g.e, pad = 30, sc = Math.min((W - 2 * pad) / L, (H - 2 * pad - 20) / (Ht + g.h * 2));
+  const X = x => pad + ((W - 2 * pad) - L * sc) / 2 + x * sc, Y = z => H - pad - 20 - z * sc;
+  let top = [[0, 0]], x = 0, z = 0;
+  if (g.pi > 0) { x += g.pi; top.push([x, z]); }
+  for (let i = 0; i < g.n - 1; i++) { z += g.e; top.push([x, z]); x += g.p; top.push([x, z]); }
+  z += g.e; top.push([x, z]);
+  if (g.pf > 0) { x += g.pf; top.push([x, z]); }
+  const t = g.h / Math.cos(r.alpha * Math.PI / 180), x1 = g.pi, x2 = g.pi + r.Lh;
+  const bot = [[0, -g.h], [x1, -g.h], [x2, Ht - g.e - t + g.e], [x2, Ht - g.h], [L, Ht - g.h]].filter(p => p[0] <= L + 1e-9);
+  bot[2] = [x2, z - g.h - (g.pf > 0 ? 0 : 0)];
+  const poly = top.concat([[L, z - g.h], [x2, z - g.h], [x1, -g.h], [0, -g.h]]);
+  let o = `<polygon points="${poly.map(p => X(p[0]) + "," + Y(p[1])).join(" ")}" fill="${acc}" fill-opacity=".12" stroke="${ink}" stroke-width="1.5"/>`;
+  o += `<polyline points="${[[0.05, -g.h + 0.03], [x1, -g.h + 0.03], [x2, z - g.h + 0.03], [L - 0.05, z - g.h + 0.03]].map(p => X(p[0]) + "," + Y(p[1])).join(" ")}" fill="none" stroke="${css("--bad")}" stroke-width="2.5" stroke-dasharray="${x1 > 0 ? "0" : "0"}"/>`;
+  [[0, -g.h], [L, z - g.h]].forEach(p => { o += `<path d="M${X(p[0])} ${Y(p[1])} l-8 14 h16z" fill="${mut}"/>`; });
+  o += `<text x="${W / 2}" y="${H - 6}" text-anchor="middle" font-size="13" fill="${mut}">vão ${fmt(L, 2)} m · ${g.n} espelhos de ${fmt(g.e * 100, 1)} cm · inclinação ${fmt(r.alpha, 1)}° · vermelho = armadura principal</text>`;
+  s.innerHTML = o;
+}
+
 const RENDER = {
+  escada(r, el) {
+    el.innerHTML = verdict(r.ok, r.ok ? "flexão, cortante, fissuras e flecha" : "veja os itens em vermelho") +
+      `<div class="kpis">${kpi("Armadura principal (" + fmt(r.As) + " cm²/m)", esc(r.sug))}${kpi("Distribuição", esc(r.sug_dist))}
+       ${kpi("Md (kN·m/m) / Vd (kN/m)", fmt(r.Md, 1) + " / " + fmt(r.Vd, 1))}${kpi("Flecha total", fmt(r.flecha, 1) + " / " + fmt(r.flecha_lim, 1) + " mm")}
+       ${kpi("Fissura wk", fmt(r.wk, 2) + " / " + fmt(r.wk_lim, 1) + " mm")}${kpi("Carga nas vigas (serviço)", fmt(r.R_ini, 1) + " e " + fmt(r.R_fim, 1) + " kN/m")}</div>
+      <div class="fig"><svg role="img" aria-label="Perfil da escada"></svg></div>
+      ${avisosHTML(r.avisos)}${memoBlock("escada", r)}`;
+    figure(el.querySelector(".fig"), (s, W, H) => drawEscada(s, W, H, r));
+  },
+  reservatorio(r, el) {
+    el.innerHTML = verdict(r.ok, `volume útil ${fmt(r.volume, 1)} m³`) +
+      `<div class="kpis">${kpi("Volume útil", fmt(r.volume, 1) + " m³ (" + fmt(r.volume * 1000, 0) + " L)")}${kpi("Carga total nos apoios", fmt(r.carga, 0) + " kN")}</div>
+      <div class="scroll"><table class="stack"><thead><tr><th>Peça</th><th>Face / direção</th><th>As (cm²/m)</th><th>Barras</th><th>wk (mm)</th><th>Governa</th></tr></thead><tbody>
+      ${r.linhas.map(l => `<tr><td data-l="Peça">${esc(l[0])}</td><td data-l="Face">${esc(l[1])}</td><td class="n" data-l="As">${fmt(l[2])}</td><td data-l="Barras"><b>${esc(l[3])}</b></td><td class="n" data-l="wk">${l[4] == null ? "—" : fmt(l[4], 2)}</td><td data-l="Governa">${esc(l[5])}</td></tr>`).join("")}</tbody></table></div>
+      ${avisosHTML(r.avisos)}${memoBlock("reservatorio", r)}`;
+  },
   vento(r, el) {
     el.innerHTML = verdict(r.ok, r.concl) +
       `<div class="kpis">${kpi("γz", fmt(r.gz, 3))}${kpi("α / α1", fmt(r.alpha, 2) + " / " + fmt(r.alpha1, 2))}

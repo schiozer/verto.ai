@@ -69,3 +69,15 @@ he da torção (17.5.1.4.1, Em.1:2026); χ da compressão inalterado na NBR 8800
 | 6.5 | α1 para n ≥ 4 | 0,5 só pórticos; 0,6 associação; 0,7 só pilares-parede | `stability.py` |
 | 6.6 | Majoração por 2ª ordem global | 0,95·γz para 1,1 < γz ≤ 1,3 | `stability.py` |
 | 6.7 | Deslocamento lateral em serviço | ψ1·δk ≤ H/1700, ψ1 = 0,3 | `verto_app.vento` |
+
+## 7. Escadas e reservatórios (NBR 6118:2023, NBR 6120:2019)
+
+| # | Item | Valor adotado | Onde |
+|---|------|---------------|------|
+| 7.1 | Sobrecarga de escadas | 2,5 kN/m² (entrada; com acesso ao público pode ser maior) | calculadora / `escada` |
+| 7.2 | Armadura de distribuição de laje armada em uma direção | ≥ 20 % As, ≥ 0,9 cm²/m, s ≤ 33 cm | `stairs.py` |
+| 7.3 | VRd1 de laje sem estribos | τRd·k·(1,2 + 40ρ1)·d, k = 1,6 − d ≥ 1 | `vrd1_laje` |
+| 7.4 | Faixa de conforto 2e + p | 63–64 cm (Blondel; código de obras) | `escada` |
+| 7.5 | Abertura de fissuras para estanqueidade | wk ≤ 0,2 mm (entrada) | `reservatorio` |
+| 7.6 | Flexo-tração nas paredes | As = As,flexão + Nd/(2·fyd) por face | `tanks.py` |
+| 7.7 | Sobrecarga na tampa | 1,0 kN/m² (entrada) | `reservatorio` |

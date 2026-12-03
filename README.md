@@ -28,6 +28,7 @@ verto.ai/
 | 6 | Calculadora web (Pyodide) para o Verto | ✅ |
 | 7 | Fundações NBR 6122:2022: sapata, bloco (Blévot), estacas (Aoki-Velloso, Décourt-Quaresma) | ✅ |
 | 8 | Vento NBR 6123:2023 e estabilidade global (γz, α) | ✅ |
+| 9 | Escadas e reservatórios retangulares | ✅ |
 
 Começo rápido: ver `motor/README.md`.
 

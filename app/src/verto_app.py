@@ -18,6 +18,7 @@ from verto_struct.design.materials import BITOLAS, Concrete, Steel, bar_area, ch
 from verto_struct.design.section import RCSection
 from verto_struct.design.slab import armadura_laje, puncao_pilar_interno
 from verto_struct.design.stability import estabilidade_global
+from verto_struct.design.stairs import escada as _escada
 from verto_struct.design.wind import CATEGORIAS, forcas_vento
 from verto_struct.design.foundations import (AOKI_ESTACA, AOKI_SOLO, bloco_estacas, capacidade_estaca, sapata_isolada,
                                              tensoes_solo)
@@ -412,6 +413,69 @@ def vento(d: dict) -> dict:
                    "memorial": memorial, "avisos": avisos})
 
 
+# ------------------------------------------------------------------ ESCADA E RESERVATÓRIO
+def escada(d: dict) -> dict:
+    c, s = Concrete(float(d["fck"])), Steel()
+    pi, pf = float(d.get("patamar_ini", 0)), float(d.get("patamar_fim", 0))
+    r = _escada(float(d["espelho"]), float(d["piso"]), int(d["n_espelhos"]), float(d["h"]), c, s, pi, pf,
+                float(d.get("revestimento", 1)), float(d.get("q", 2.5)), d.get("uso", "residencial"),
+                float(d.get("cobrimento", 0.025)))
+    fl = r["flecha"]
+    avisos = ["Escada armada longitudinalmente, biapoiada nas vigas de extremidade (projeção horizontal).",
+              "Na mudança de inclinação (lance–patamar) a barra inferior NÃO deve seguir o ângulo reentrante "
+              "(empuxo ao vazio): interromper e cruzar as barras, ancorando cada uma no outro trecho.",
+              "Sobrecarga de escada e guarda-corpo: confira na NBR 6120:2019 para o uso; o peso do guarda-corpo "
+              "e da carga horizontal nele não está incluído."]
+    if not 0.63 <= r["blondel"] <= 0.64:
+        avisos.append(f"2e + p = {r['blondel'] * 100:.1f} cm, fora de 63–64 cm (fórmula de Blondel): confira o conforto e o código de obras.")
+    if not fl["ok"]:
+        avisos.append("Flecha acima do limite: aumente a espessura da laje.")
+    if r["Vd"] > r["VRd1"]:
+        avisos.append("Cortante acima de VRd1: aumente a espessura (laje sem estribos).")
+    sec = lambda t, p, ok: {"titulo": t, "status": bool(ok), "passos": _passos({"passos": p})}
+    memorial = [sec("Geometria, cargas e flexão", r["passos"], r["As"] > 0),
+                sec("Abertura de fissuras (combinação frequente)", r["passos_fis"], r["wk"] <= r["wk_lim"]),
+                sec("Flecha (quase permanente, com fluência)", r["passos_flecha"], fl["ok"])]
+    return _clean({"ok": r["ok"], "alpha": r["alpha"], "L": r["L"], "Lh": r["Lh"], "Md": r["Md"], "Vd": r["Vd"],
+                   "VRd1": r["VRd1"], "As": r["As"], "sug": r["sugestao"], "As_dist": r["As_dist"], "sug_dist": r["sug_dist"],
+                   "wk": r["wk"], "wk_lim": r["wk_lim"], "flecha": fl["a_total_mm"], "flecha_lim": fl["lim_mm"],
+                   "R_ini": r["R_ini"], "R_fim": r["R_fim"], "blondel": r["blondel"] * 100,
+                   "geo": {"e": float(d["espelho"]), "p": float(d["piso"]), "n": int(d["n_espelhos"]), "h": float(d["h"]),
+                           "pi": pi, "pf": pf}, "memorial": memorial, "avisos": avisos})
+
+
+def reservatorio(d: dict) -> dict:
+    from verto_struct.design.tanks import reservatorio as _reservatorio      # MEF: carrega scipy só quando usado
+    c, s = Concrete(float(d["fck"])), Steel()
+    tampa = str(d.get("tampa", "sim")) == "sim"
+    r = _reservatorio(float(d["a"]), float(d["b"]), float(d["H_agua"]), float(d["H"]), float(d["hp"]), float(d["hf"]),
+                      float(d.get("ht", 0.10)), c, s, com_tampa=tampa, q_tampa=float(d.get("q_tampa", 1.0)),
+                      wk_lim=float(d.get("wk_lim", 0.2)), cobrimento=float(d.get("cobrimento", 0.03)))
+    linhas = []
+    for nome, P in r["paredes"].items():
+        for f, v in P["faces"].items():
+            linhas.append([f"Parede {nome} ({P['L']:.2f} m)".replace(".", ","), f, v["As"], v["sug"], v["wk"], v["governa"]])
+    for f, v in r["fundo"]["faces"].items():
+        linhas.append(["Fundo", f, v["As"], v["sug"], v["wk"], v["governa"]])
+    if r["tampa"]:
+        linhas += [["Tampa", "inferior x", r["tampa"]["As_x"], r["tampa"]["sug_x"], None, "resistência"],
+                   ["Tampa", "inferior y", r["tampa"]["As_y"], r["tampa"]["sug_y"], None, "resistência"]]
+    avisos = ["Vãos a e b medidos entre eixos das paredes. Paredes engastadas entre si e no fundo; tampa apoiada.",
+              "Tração direta das paredes somada por face (flexo-tração simplificada). Nos cantos, use mísulas e "
+              "barras em laço; prever juntas de concretagem com mata-junta.",
+              f"Limite de abertura de fissuras adotado: {float(d.get('wk_lim', 0.2)):g} mm (estanqueidade). A NBR 6118 "
+              "não fixa esse valor para reservatórios — CONFERIR com o engenheiro.",
+              "Reservatório elevado: as paredes funcionam também como vigas-parede apoiadas nos pilares — não verificado aqui. "
+              "Cargas nos apoios: ver memorial."]
+    memorial = [_sec("Resumo e cargas", {"passos": r["passos"]})] + [
+        {"titulo": m["titulo"], "status": bool(m["status"]), "passos": _passos({"passos": m["passos"]})} for m in r["memorial"]]
+    return _clean({"ok": r["ok"], "volume": r["volume"], "carga": r["carga_total"], "linhas": linhas,
+                   "m_base": {k: P["m_base"] for k, P in r["paredes"].items()},
+                   "geo": {"a": float(d["a"]), "b": float(d["b"]), "H": float(d["H"]), "Ha": float(d["H_agua"]),
+                           "hp": float(d["hp"]), "hf": float(d["hf"]), "tampa": tampa},
+                   "memorial": memorial, "avisos": avisos})
+
+
 def _virgula(o):
     """Bitolas no padrão brasileiro: φ6,3 / φ12,5."""
     import re
@@ -427,7 +491,8 @@ def _virgula(o):
 def run(nome: str, payload: str) -> str:
     try:
         fn = {"viga": viga, "pilar": pilar, "laje": laje, "puncao": puncao,
-              "sapata": sapata, "bloco": bloco, "estaca": estaca, "vento": vento}[nome]
+              "sapata": sapata, "bloco": bloco, "estaca": estaca, "vento": vento,
+              "escada": escada, "reservatorio": reservatorio}[nome]
         return json.dumps(_virgula(fn(json.loads(payload))), ensure_ascii=False)
     except Exception as exc:     # mensagem legível na página
         return json.dumps({"ok": False, "erro": f"{type(exc).__name__}: {exc}"}, ensure_ascii=False)
