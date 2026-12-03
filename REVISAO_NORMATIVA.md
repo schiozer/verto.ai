@@ -57,3 +57,15 @@ he da torção (17.5.1.4.1, Em.1:2026); χ da compressão inalterado na NBR 8800
 | 5.7 | Décourt-Quaresma: Qadm | mín(Qult/2; Rp/4 + Rl/1,3) | `capacidade_estaca` |
 | 5.8 | Décourt (1996): α e β por tipo de estaca | tabela `DQ_AB` | `foundations.py` |
 | 5.9 | Aoki-Velloso: K, α, F1, F2 | Cintra & Aoki (2010) | `AOKI_SOLO`, `AOKI_ESTACA` |
+
+## 6. Vento (NBR 6123:2023, errata 2025) e estabilidade global (NBR 6118:2023, 15.5)
+
+| # | Item | Valor adotado | Onde |
+|---|------|---------------|------|
+| 6.1 | Tabela de S2: b, p e Fr por categoria/classe | valores da edição 1988 (`S2_PARAM`, `FR`) | `wind.py` |
+| 6.2 | S3 por grupo | 1,10 / 1,00 / 0,95 / 0,88 / 0,83 | `wind.py` |
+| 6.3 | S2 para z < 5 m | igual ao de z = 5 m | `fator_s2` |
+| 6.4 | Rigidez para γz | vigas 0,4·Eci·Ic; pilares 0,8·Eci·Ic | `stability.py` |
+| 6.5 | α1 para n ≥ 4 | 0,5 só pórticos; 0,6 associação; 0,7 só pilares-parede | `stability.py` |
+| 6.6 | Majoração por 2ª ordem global | 0,95·γz para 1,1 < γz ≤ 1,3 | `stability.py` |
+| 6.7 | Deslocamento lateral em serviço | ψ1·δk ≤ H/1700, ψ1 = 0,3 | `verto_app.vento` |

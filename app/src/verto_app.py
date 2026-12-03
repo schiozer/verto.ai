@@ -17,6 +17,8 @@ from verto_struct.design.column import pilar_retangular
 from verto_struct.design.materials import BITOLAS, Concrete, Steel, bar_area, choose_bars
 from verto_struct.design.section import RCSection
 from verto_struct.design.slab import armadura_laje, puncao_pilar_interno
+from verto_struct.design.stability import estabilidade_global
+from verto_struct.design.wind import CATEGORIAS, forcas_vento
 from verto_struct.design.foundations import (AOKI_ESTACA, AOKI_SOLO, bloco_estacas, capacidade_estaca, sapata_isolada,
                                              tensoes_solo)
 
@@ -370,6 +372,46 @@ def estaca(d: dict) -> dict:
                    "memorial": [_sec(f"Estaca {tipo} φ{D * 100:.0f} cm, L = {L:g} m", r)], "avisos": avisos})
 
 
+# ------------------------------------------------------------------ VENTO + ESTABILIDADE GLOBAL
+def vento(d: dict) -> dict:
+    n, hp = int(d["n_pav"]), float(d["pe_direito"])
+    if not 1 <= n <= 40:
+        raise ValueError("Use de 1 a 40 pavimentos.")
+    zs = [hp * (j + 1) for j in range(n)]
+    w = forcas_vento(float(d["V0"]), zs, float(d["largura"]), float(d["Ca"]), int(d["categoria"]),
+                     float(d.get("S1", 1)), int(d.get("grupo", 2)), float(d["profundidade"]))
+    npor = int(d["n_porticos"])
+    Hk = [p["F"] / npor for p in w["pavimentos"]]
+    vaos = [float(v) for v in d["vaos"]]
+    if not vaos:
+        raise ValueError("Informe os vãos do pórtico.")
+    c = Concrete(float(d["fck"]))
+    psi0 = PSI[d.get("uso", "residencial")][0]
+    r = estabilidade_global(n, hp, vaos, (float(d["pb"]), float(d["ph"])), (float(d["vb"]), float(d["vh"])), c,
+                            float(d["gk"]), float(d["qk"]), Hk, psi0=psi0)
+    Htot = n * hp
+    d_freq = 0.3 * r["desloc_topo_k"]                         # ψ1 do vento = 0,3 (combinação frequente)
+    lim = Htot / 1700
+    avisos = ["V0 (isopletas), S1 e Ca vêm da NBR 6123:2023: confira no mapa/ábacos para o local e a forma do prédio.",
+              "Pórtico plano regular representando 1/n do contraventamento (pórticos iguais). Lajes como diafragma rígido; "
+              "torção do edifício e excentricidade do vento não considerados.",
+              "Tabela de S2, S3, α1 e o fator 0,95·γz: CONFERIR nas edições vigentes (REVISAO_NORMATIVA.md, seção 6)."]
+    ok_desl = d_freq <= lim
+    if not ok_desl:
+        avisos.append("Deslocamento lateral em serviço acima de H/1700: aumentar rigidez.")
+    memorial = [_sec("Vento — NBR 6123:2023", w),
+                _sec("Estabilidade global — NBR 6118:2023, 15.5", r),
+                {"titulo": "Deslocamento horizontal em serviço", "status": ok_desl,
+                 "passos": [["δ topo (frequente)", "ψ1·δk, ψ1 = 0,3", d_freq * 1e3, "mm", "NBR 6118 13.3"],
+                            ["Limite", "H/1700", lim * 1e3, "mm", "NBR 6118 tabela 13.3 — CONFERIR"]]}]
+    return _clean({"ok": bool(r["ok"] and ok_desl), "classe": w["classe"], "categoria": CATEGORIAS[int(d["categoria"])],
+                   "pav": [[p["z"], p["S2"], p["Vk"], p["q"], p["F"], h] for p, h in zip(w["pavimentos"], Hk)],
+                   "F_total": w["F_total"], "M_base": w["M_base"], "gz": r["gamma_z"], "alpha": r["alpha"],
+                   "alpha1": r["alpha1"], "concl": r["conclusao"], "d_topo": d_freq * 1e3, "d_lim": lim * 1e3,
+                   "desloc": r["deslocamentos_d"], "vaos": vaos, "hp": hp, "n": n,
+                   "memorial": memorial, "avisos": avisos})
+
+
 def _virgula(o):
     """Bitolas no padrão brasileiro: φ6,3 / φ12,5."""
     import re
@@ -385,7 +427,7 @@ def _virgula(o):
 def run(nome: str, payload: str) -> str:
     try:
         fn = {"viga": viga, "pilar": pilar, "laje": laje, "puncao": puncao,
-              "sapata": sapata, "bloco": bloco, "estaca": estaca}[nome]
+              "sapata": sapata, "bloco": bloco, "estaca": estaca, "vento": vento}[nome]
         return json.dumps(_virgula(fn(json.loads(payload))), ensure_ascii=False)
     except Exception as exc:     # mensagem legível na página
         return json.dumps({"ok": False, "erro": f"{type(exc).__name__}: {exc}"}, ensure_ascii=False)

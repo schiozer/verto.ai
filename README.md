@@ -27,6 +27,7 @@ verto.ai/
 | 5 | Integração: JSON, IFC4, SAP2000/ETABS OAPI + auditoria (Skill 05) | ✅ (OAPI a validar em Windows) |
 | 6 | Calculadora web (Pyodide) para o Verto | ✅ |
 | 7 | Fundações NBR 6122:2022: sapata, bloco (Blévot), estacas (Aoki-Velloso, Décourt-Quaresma) | ✅ |
+| 8 | Vento NBR 6123:2023 e estabilidade global (γz, α) | ✅ |
 
 Começo rápido: ver `motor/README.md`.
 
