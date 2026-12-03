@@ -4,6 +4,7 @@ Ferramentas de cálculo estrutural com validação obrigatória, para apoiar o t
 
 ```
 verto.ai/
+├── app/                   # calculadora web para o Verto (Pyodide): viga, pilar, laje, punção
 ├── motor/                 # pacote Python verto_struct (análise matricial 2D/3D) + testes + exemplos
 └── skills/                # instruções das skills (Claude)
     ├── engenharia-estrutural-computacional/   # orquestrador + padrões Python (Skills 00/01)

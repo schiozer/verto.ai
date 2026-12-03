@@ -143,7 +143,7 @@ class RCSection:
                 lo = mid
             else:
                 hi = mid
-            if hi - lo < 1e-10 * size:
+            if hi - lo < 1e-9 * size:
                 break
         return 0.5 * (lo + hi)
 
@@ -156,7 +156,7 @@ class RCSection:
         _, Mx, My = self.forces(u, x)
         return Mx, My, x
 
-    def check(self, Nd: float, Mxd: float, Myd: float, n_angles: int = 144) -> dict:
+    def check(self, Nd: float, Mxd: float, Myd: float, n_angles: int = 48) -> dict:
         """Verifica (Nd, Mxd, Myd). Retorna fator de utilização η = |Md| / |MRd| na mesma direção
         (η ≤ 1 atende) e os momentos resistentes. Nd > 0 compressão."""
         Nt, Nc = self.N_limits()
@@ -179,7 +179,7 @@ class RCSection:
                 break
             if d0 * d1 < 0 and abs(d0 - d1) < math.pi:
                 a0, a1 = angs[i], angs[i] + 2 * math.pi / n_angles
-                for _ in range(60):
+                for _ in range(40):
                     am = 0.5 * (a0 + a1)
                     mm = self.moment_capacity(Nd, am)
                     if diff(mm) * d0 > 0:
@@ -220,7 +220,7 @@ def design_scale(section: RCSection, Nd, Mxd, Myd, s_max: float = 50.0) -> dict:
             lo = mid
         else:
             hi = mid
-        if hi / lo < 1 + 1e-4:
+        if hi / lo < 1 + 5e-4:
             break
     return {"ok": True, "s": hi, "As": section.As * hi}
 

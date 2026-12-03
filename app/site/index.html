@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculadora Estrutural Verto</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: folha de cálculo de escritório de engenharia — clara, exata, letras grandes para leitura confortável
+   IDEA: a prancha de cálculo: faixa de título cobalto, formulário à esquerda, resultado com diagrama à direita
+   PICTURE: o diagrama do elemento (envoltória da viga, seção do pilar, mapa da laje) grande ao lado das entradas
+   COLOUR+TYPE: cobalto #1240e0, branco, preto, zonas #eef2ff; noite #0a0d18 · Space Grotesk 600 + Inter, corpo 17px
+   LAYOUT: abas no topo; duas colunas que empilham abaixo de 900px; memorial completo no fim */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d14,#eef1ff);--mut:light-dark(#4a5064,#a8b0cc);--zone:light-dark(#eef2ff,#141a33);--line:light-dark(#cfd6f3,#2a3358);--blue:#1240e0;--blue2:light-dark(#1240e0,#7d9bff);--ok:light-dark(#0b7a3b,#5fd38f);--bad:light-dark(#c0262d,#ff7b7f);--warn:light-dark(#8a5a00,#ffc65c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.1;margin:0}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:#1240e0;color:#fff;padding:18px max(4vw,16px) 0}
+header .top{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;justify-content:space-between}
+header h1{font-size:clamp(26px,3.4vw,38px)}
+#engine{font-size:15px;opacity:.95}
+nav{display:flex;gap:4px;margin-top:16px;overflow-x:auto}
+nav a{flex:none;color:#fff;text-decoration:none;padding:12px 18px;font-weight:600;border-radius:10px 10px 0 0;font-size:17px}
+nav a[aria-current=page]{background:var(--bg);color:var(--blue2)}
+nav a:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+</style>
+<header>
+  <div class="top"><h1>Calculadora estrutural</h1><div id="engine" role="status">Preparando o motor de cálculo…</div></div>
+  <nav aria-label="Elementos">
+    <a href="#viga" data-t="viga">Viga contínua</a><a href="#pilar" data-t="pilar">Pilar</a>
+    <a href="#laje" data-t="laje">Laje</a><a href="#puncao" data-t="puncao">Punção</a><a href="#sobre" data-t="sobre">Sobre</a>
+  </nav>
+</header>
+
+<style>
+.proj{display:flex;flex-wrap:wrap;gap:12px 20px;background:var(--zone);border-bottom:1px solid var(--line)}
+.proj label{display:flex;gap:8px;align-items:center;font-size:15px;color:var(--mut)}
+.proj input{width:clamp(140px,22vw,260px)}
+.grid{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+form{display:grid;gap:12px;background:var(--zone);border:1px solid var(--line);border-radius:14px;padding:18px}
+form h3{font-size:18px;margin-top:6px}
+.f{display:grid;gap:4px}.f span{font-size:15px;color:var(--mut)}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+input,select{font:inherit;font-size:18px;padding:10px 12px;min-height:48px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--blue2);outline-offset:2px}
+button{font:inherit;font-weight:600;font-size:18px;min-height:52px;border-radius:12px;border:0;padding:10px 20px;cursor:pointer;background:#1240e0;color:#fff}
+button.sec{background:transparent;color:var(--blue2);border:1.5px solid var(--blue2);min-height:46px;font-size:16px}
+button:disabled{opacity:.55;cursor:wait}
+.hint{font-size:14px;color:var(--mut);margin:0}
+</style>
+<section class="band proj" aria-label="Identificação do projeto">
+  <label>Obra <input id="obra" placeholder="ex.: Residência Silva"></label>
+  <label>Engenheiro <input id="eng" placeholder="nome e CREA"></label>
+</section>
+
+<style>
+.res{display:grid;gap:18px}
+.verdict{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;padding:16px 18px;border-radius:14px;border:2px solid var(--line)}
+.verdict b{font-family:"Space Grotesk";font-size:clamp(24px,3vw,32px)}
+.verdict.ok{border-color:var(--ok)}.verdict.ok b{color:var(--ok)}
+.verdict.bad{border-color:var(--bad)}.verdict.bad b{color:var(--bad)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.kpi{background:var(--zone);border-radius:12px;padding:12px 14px}
+.kpi small{display:block;font-size:14px;color:var(--mut)}
+.kpi strong{font-family:"Space Grotesk";font-size:clamp(22px,2.6vw,28px);white-space:nowrap}
+.fig{position:relative;min-height:320px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+table{border-collapse:collapse;width:100%;font-size:16px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.st-ok{color:var(--ok);font-weight:600}.st-bad{color:var(--bad);font-weight:600}
+.avisos{margin:0;padding-left:20px;color:var(--warn);font-size:15px}
+details{border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+details summary{cursor:pointer;font-weight:600;font-size:17px;min-height:32px}
+.memo h4{font-family:"Space Grotesk";font-size:16px;margin:16px 0 4px}
+.memo table{font-size:14px}.memo code{font-size:13px}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+.empty{color:var(--mut);padding:24px;border:1.5px dashed var(--line);border-radius:12px}
+.err{color:var(--bad);font-weight:600}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+[hidden]{display:none!important}
+</style>
+<main>
+<section class="band" id="t-viga" hidden>
+  <div class="grid">
+    <form data-calc="viga">
+      <h2>Viga contínua</h2>
+      <label class="f"><span>Vãos (m), separados por ponto e vírgula</span><input name="vaos" value="5; 6; 4,5" inputmode="decimal"></label>
+      <div class="row2"><label class="f"><span>bw (cm)</span><input name="bw" value="20" inputmode="decimal"></label>
+      <label class="f"><span>h (cm)</span><input name="h" value="50" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>g — permanente (kN/m)</span><input name="g" value="18" inputmode="decimal"></label>
+      <label class="f"><span>q — variável (kN/m)</span><input name="q" value="6" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>fck (MPa)</span><input name="fck" value="30" inputmode="decimal"></label>
+      <label class="f"><span>Cobrimento (cm)</span><input name="cobrimento" value="3" inputmode="decimal"></label></div>
+      <label class="f"><span>Extremidades</span><select name="extremos"><option value="apoiado">Apoiadas</option><option value="engastado_esq">Engastada à esquerda</option><option value="engastado_dir">Engastada à direita</option><option value="engastados">Engastadas</option></select></label>
+      <div class="row2"><label class="f"><span>Uso (ψ)</span><select name="uso"><option value="residencial">Residencial</option><option value="comercial">Comercial</option><option value="biblioteca">Biblioteca/garagem</option></select></label>
+      <label class="f"><span>Agressividade</span><select name="caa"><option value="1">CAA I</option><option value="2" selected>CAA II</option><option value="3">CAA III</option><option value="4">CAA IV</option></select></label></div>
+      <button type="submit">Calcular viga</button>
+      <p class="hint">Exemplo preenchido. g inclui peso próprio da viga, paredes e reações das lajes.</p>
+    </form>
+    <div class="res" id="r-viga"><div class="empty">Preencha os dados e toque em <b>Calcular</b>. O diagrama de momentos e as armaduras aparecem aqui.</div></div>
+  </div>
+</section>
+
+<section class="band" id="t-pilar" hidden>
+  <div class="grid">
+    <form data-calc="pilar">
+      <h2>Pilar retangular</h2>
+      <div class="row2"><label class="f"><span>b (cm) — direção x</span><input name="b" value="20" inputmode="decimal"></label>
+      <label class="f"><span>h (cm) — direção y</span><input name="h" value="50" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>le,x (m)</span><input name="lex" value="2,9" inputmode="decimal"></label>
+      <label class="f"><span>le,y (m)</span><input name="ley" value="2,9" inputmode="decimal"></label></div>
+      <label class="f"><span>Nd — normal de cálculo (kN)</span><input name="Nd" value="1100" inputmode="decimal"></label>
+      <h3>Momentos de 1ª ordem (kN·m, cálculo)</h3>
+      <div class="row2"><label class="f"><span>Mx topo</span><input name="Mx_topo" value="40" inputmode="decimal"></label>
+      <label class="f"><span>Mx base</span><input name="Mx_base" value="-20" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>My topo</span><input name="My_topo" value="0" inputmode="decimal"></label>
+      <label class="f"><span>My base</span><input name="My_base" value="0" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>fck (MPa)</span><input name="fck" value="30" inputmode="decimal"></label>
+      <label class="f"><span>Cobrimento (cm)</span><input name="cobrimento" value="3" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Barras na face b (nx)</span><input name="nx" value="2" inputmode="numeric"></label>
+      <label class="f"><span>Barras na face h (ny)</span><input name="ny" value="4" inputmode="numeric"></label></div>
+      <label class="f"><span>Método de 2ª ordem</span><select name="metodo"><option value="curvatura">Curvatura aproximada</option><option value="kappa">Rigidez κ aproximada</option></select></label>
+      <button type="submit">Calcular pilar</button>
+      <p class="hint">Curvatura dupla: momentos de topo e base com sinais opostos. λ até 90.</p>
+    </form>
+    <div class="res" id="r-pilar"><div class="empty">A seção com as barras, o diagrama de interação e o arranjo aparecem aqui.</div></div>
+  </div>
+</section>
+
+<section class="band" id="t-laje" hidden>
+  <div class="grid">
+    <form data-calc="laje">
+      <h2>Laje maciça (elementos finitos)</h2>
+      <div class="row2"><label class="f"><span>a (m) — vão em x</span><input name="a" value="6" inputmode="decimal"></label>
+      <label class="f"><span>b (m) — vão em y</span><input name="b" value="4,5" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>h (cm)</span><input name="h" value="12" inputmode="decimal"></label>
+      <label class="f"><span>Cobrimento (cm)</span><input name="cobrimento" value="2,5" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>g (kN/m²)</span><input name="g" value="4,5" inputmode="decimal"></label>
+      <label class="f"><span>q (kN/m²)</span><input name="q" value="1,5" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>fck (MPa)</span><input name="fck" value="30" inputmode="decimal"></label>
+      <label class="f"><span>Uso (ψ2)</span><select name="uso"><option value="residencial">Residencial</option><option value="comercial">Comercial</option><option value="biblioteca">Biblioteca</option></select></label></div>
+      <h3>Bordas</h3>
+      <div class="row2">
+        <label class="f"><span>Esquerda (x = 0)</span><select name="b0"><option value="engastada">Engastada</option><option value="apoiada">Apoiada</option><option value="livre">Livre</option></select></label>
+        <label class="f"><span>Direita (x = a)</span><select name="b1"><option value="apoiada">Apoiada</option><option value="engastada">Engastada</option><option value="livre">Livre</option></select></label>
+        <label class="f"><span>Inferior (y = 0)</span><select name="b2"><option value="apoiada">Apoiada</option><option value="engastada">Engastada</option><option value="livre">Livre</option></select></label>
+        <label class="f"><span>Superior (y = b)</span><select name="b3"><option value="apoiada">Apoiada</option><option value="engastada">Engastada</option><option value="livre">Livre</option></select></label>
+      </div>
+      <label class="f"><span>Malha</span><select name="malha"><option value="12">Rápida (12)</option><option value="16" selected>Normal (16)</option><option value="24">Fina (24)</option></select></label>
+      <button type="submit">Calcular laje</button>
+      <p class="hint">1º cálculo de laje baixa um módulo extra (~30 MB), uma vez só.</p>
+    </form>
+    <div class="res" id="r-laje"><div class="empty">O mapa de momentos, as armaduras e a carga em cada viga aparecem aqui.</div></div>
+  </div>
+</section>
+
+<section class="band" id="t-puncao" hidden>
+  <div class="grid">
+    <form data-calc="puncao">
+      <h2>Punção — pilar interno</h2>
+      <label class="f"><span>Fsd — reação de cálculo (kN)</span><input name="Fsd" value="600" inputmode="decimal"></label>
+      <div class="row2"><label class="f"><span>c1 (cm)</span><input name="c1" value="40" inputmode="decimal"></label>
+      <label class="f"><span>c2 (cm)</span><input name="c2" value="40" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>d médio (cm)</span><input name="d" value="17" inputmode="decimal"></label>
+      <label class="f"><span>fck (MPa)</span><input name="fck" value="30" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>ρx (%)</span><input name="rho_x" value="0,8" inputmode="decimal"></label>
+      <label class="f"><span>ρy (%)</span><input name="rho_y" value="0,8" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Msd1 (kN·m)</span><input name="M1" value="0" inputmode="decimal"></label>
+      <label class="f"><span>Msd2 (kN·m)</span><input name="M2" value="0" inputmode="decimal"></label></div>
+      <button type="submit">Verificar punção</button>
+      <p class="hint">Pilares de borda e de canto: pendentes de revisão normativa.</p>
+    </form>
+    <div class="res" id="r-puncao"><div class="empty">As tensões nos contornos C e C' aparecem aqui.</div></div>
+  </div>
+</section>
+
+<section class="band" id="t-sobre" hidden>
+  <div style="max-width:70ch;display:grid;gap:12px">
+    <h2>Sobre esta calculadora</h2>
+    <p>Os cálculos usam o motor <b>verto_struct</b> (repositório schiozer/verto.ai), o mesmo validado por 119 testes automáticos contra soluções clássicas e outros programas. Ele roda dentro do seu navegador: nada é enviado para fora.</p>
+    <p>Norma de referência: ABNT NBR 6118:2023 + Emenda 1:2026. Alguns itens aguardam conferência no texto oficial (cortante modelo I, flecha, tabela 11.1, punção de borda/canto, tabela 19.1) — ver REVISAO_NORMATIVA.md no repositório.</p>
+    <p><b>Os resultados são estudo preliminar / pré-dimensionamento</b> e não substituem o projeto assinado por engenheiro habilitado, com ART.</p>
+  </div>
+</section>
+</main>
+
+<script>
+{
+const $ = (s, r = document) => r.querySelector(s);
+const PYO = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const fmt = (v, d = 2) => v == null || !isFinite(v) ? "—" : Number(v).toLocaleString("pt-BR", {minimumFractionDigits: d, maximumFractionDigits: d});
+const num = s => { const t = String(s).trim(); return Number(t.includes(",") ? t.replace(/\./g, "").replace(",", ".") : t); };
+const store = {get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }};
+
+/* ---------------- motor (Pyodide num Web Worker) ---------------- */
+const workerSrc = `
+importScripts("${PYO}pyodide.js");
+let py = null, scipy = false;
+self.onmessage = async (e) => {
+  const m = e.data;
+  try {
+    if (m.type === "init") {
+      self.postMessage({type: "progress", msg: "Baixando o Python (1ª vez ~10 MB)…"});
+      py = await loadPyodide({indexURL: "${PYO}"});
+      self.postMessage({type: "progress", msg: "Carregando NumPy…"});
+      await py.loadPackage(["numpy"]);
+      for (const [p, src] of m.files) {
+        const dir = "/home/pyodide/" + p.split("/").slice(0, -1).join("/");
+        py.FS.mkdirTree(dir);
+        py.FS.writeFile("/home/pyodide/" + p, src);
+      }
+      py.runPython("import sys; sys.path.insert(0, '/home/pyodide/py'); import verto_app");
+      self.postMessage({type: "ready"});
+    } else if (m.type === "run") {
+      if (m.nome === "laje" && !scipy) {
+        self.postMessage({type: "progress", msg: "Baixando SciPy para a laje (só na 1ª vez)…"});
+        await py.loadPackage(["scipy"]);
+        scipy = true;
+      }
+      py.globals.set("_n", m.nome); py.globals.set("_p", m.payload);
+      const out = py.runPython("verto_app.run(_n, _p)");
+      self.postMessage({type: "result", id: m.id, out});
+    }
+  } catch (err) {
+    self.postMessage({type: m.type === "init" ? "fail" : "result", id: m.id,
+      out: JSON.stringify({ok: false, erro: String(err && err.message || err)}), msg: String(err)});
+  }
+};`;
+let worker = null, ready = false, nextId = 1;
+const pend = new Map();
+const engine = $("#engine");
+async function boot() {
+  try {
+    const r = await fetch("py_bundle.json");
+    if (!r.ok) throw new Error("código do motor indisponível");
+    const files = Object.entries(await r.json());
+    worker = new Worker(URL.createObjectURL(new Blob([workerSrc], {type: "text/javascript"})));
+    worker.onmessage = (e) => {
+      const m = e.data;
+      if (m.type === "progress") engine.textContent = m.msg;
+      else if (m.type === "ready") { ready = true; engine.textContent = "Motor pronto ✓"; document.querySelectorAll("form button").forEach(b => b.disabled = false); }
+      else if (m.type === "fail") engine.textContent = "Não foi possível carregar o motor: " + m.msg;
+      else if (m.type === "result") { const f = pend.get(m.id); pend.delete(m.id); if (f) f(JSON.parse(m.out)); engine.textContent = "Motor pronto ✓"; }
+    };
+    worker.onerror = (ev) => { ev.preventDefault(); engine.textContent = "Não foi possível carregar o motor (sem acesso ao Python no navegador). Verifique a internet e recarregue a página."; };
+    setTimeout(() => { if (!ready && !/Não foi/.test(engine.textContent)) engine.textContent += " (pode levar até 1 minuto na 1ª vez)"; }, 20000);
+    worker.postMessage({type: "init", files});
+  } catch (err) { engine.textContent = "Falha ao preparar o motor: " + err.message; }
+}
+function calc(nome, payload) {
+  return new Promise(res => { const id = nextId++; pend.set(id, res); worker.postMessage({type: "run", nome, payload: JSON.stringify(payload), id}); });
+}
+
+/* ---------------- abas ---------------- */
+const TABS = ["viga", "pilar", "laje", "puncao", "sobre"];
+function route() {
+  const t = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "viga";
+  TABS.forEach(x => { $("#t-" + x).hidden = x !== t; });
+  document.querySelectorAll("nav a").forEach(a => { if (a.dataset.t === t) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+}
+addEventListener("hashchange", route); route();
+
+/* ---------------- projeto e entradas lembradas ---------------- */
+["obra", "eng"].forEach(id => { const el = $("#" + id); el.value = store.get("verto." + id) || ""; el.addEventListener("input", () => store.set("verto." + id, el.value)); });
+document.querySelectorAll("form[data-calc]").forEach(f => {
+  const saved = store.get("verto.form." + f.dataset.calc);
+  if (saved) for (const [k, v] of Object.entries(saved)) if (f.elements[k]) f.elements[k].value = v;
+  f.querySelector("button").disabled = true;
+});
+
+/* ---------------- montagem dos dados ---------------- */
+const CM = ["bw", "h", "cobrimento", "b", "c1", "c2", "d"];
+function payload(f) {
+  const k = f.dataset.calc, raw = Object.fromEntries(new FormData(f).entries()), p = {};
+  for (const [n, v] of Object.entries(raw)) {
+    if (["extremos", "uso", "metodo", "b0", "b1", "b2", "b3"].includes(n)) { p[n] = v; continue; }
+    if (n === "vaos") { p.vaos = v.split(/[;\s]+/).filter(Boolean).map(num); continue; }
+    let x = num(v);
+    if (!isFinite(x)) throw new Error("Valor inválido em “" + n + "”.");
+    if (CM.includes(n) && !(k === "laje" && n === "b")) x /= 100;
+    if (k === "laje" && n === "h") x = num(v) / 100;
+    p[n] = x;
+  }
+  if (k === "laje") p.bordas = [p.b0, p.b1, p.b2, p.b3];
+  if (k === "viga" && (!p.vaos.length || p.vaos.some(x => !(x > 0)) || p.vaos.length > 6)) throw new Error("Informe de 1 a 6 vãos positivos.");
+  return {p, raw};
+}
+
+/* ---------------- memorial ---------------- */
+let lastMemo = {};
+function memoHTML(r) {
+  return (r.memorial || []).map(s => `<h4>${esc(s.titulo)} — <span class="${s.status ? "st-ok" : "st-bad"}">${s.status ? "atende" : "NÃO ATENDE"}</span></h4>
+  <div class="scroll"><table class="stack"><thead><tr><th>Grandeza</th><th>Expressão</th><th>Valor</th><th>Ref. NBR</th></tr></thead><tbody>${
+  s.passos.map(q => `<tr><td>${esc(q[0])}</td><td><code>${esc(q[1])}</code></td><td class="n">${typeof q[2] === "number" ? esc(fmt(q[2], 4)) : esc(q[2] ?? "")} ${esc(q[3])}</td><td>${esc(q[4])}</td></tr>`).join("")}</tbody></table></div>`).join("");
+}
+function memoDoc(k, r) {
+  const t = {viga: "Viga contínua", pilar: "Pilar", laje: "Laje maciça", puncao: "Punção"}[k];
+  const hoje = new Date().toLocaleDateString("pt-BR");
+  return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Memorial — ${esc(t)}</title>
+<style>body{font:12pt/1.45 Arial,sans-serif;margin:2cm;color:#000}h1{font-size:18pt;margin:0}h4{font-size:12pt;margin:14pt 0 4pt}
+table{border-collapse:collapse;width:100%;font-size:10pt}th,td{border:1px solid #999;padding:3pt 5pt;text-align:left}code{font-size:9pt}
+.cab{border-bottom:2px solid #1240e0;padding-bottom:8pt;margin-bottom:12pt}.nota{font-size:10pt;border:1px solid #c00;padding:6pt;margin:10pt 0}
+.st-ok{color:#0b7a3b}.st-bad{color:#c0262d}</style></head><body>
+<div class="cab"><h1>Memorial de cálculo — ${esc(t)}</h1><p>Obra: ${esc($("#obra").value || "—")} · Engenheiro: ${esc($("#eng").value || "—")} · Data: ${esc(hoje)}<br>
+Norma: ABNT NBR 6118:2023 + Emenda 1:2026 · Motor verto_struct</p></div>
+<p class="nota"><b>Estudo preliminar / pré-dimensionamento.</b> Não substitui projeto assinado por engenheiro habilitado (ART). Itens marcados CONFERIR aguardam revisão normativa.</p>
+${r.avisos && r.avisos.length ? "<ul>" + r.avisos.map(a => "<li>" + esc(a) + "</li>").join("") + "</ul>" : ""}
+${memoHTML(r)}</body></html>`;
+}
+function memoText(r) {
+  return (r.memorial || []).map(s => s.titulo + (s.status ? " — atende" : " — NÃO ATENDE") + "\n" +
+    s.passos.map(q => `  ${q[0]}: ${q[1]} = ${typeof q[2] === "number" ? fmt(q[2], 4) : (q[2] ?? "")} ${q[3]} (${q[4]})`).join("\n")).join("\n\n");
+}
+let downloads = null;
+if (window.claude && claude.use) claude.use("downloads").then(d => { downloads = d; document.querySelectorAll("[data-dl]").forEach(b => b.hidden = !d); }).catch(() => {});
+
+function actionsBar(k) {
+  return `<div class="acts"><button class="sec" data-dl="${k}" ${downloads ? "" : "hidden"}>Baixar memorial (abre no Word/navegador)</button>
+  <button class="sec" data-cp="${k}">Copiar memorial</button><span class="hint" data-msg="${k}" role="status"></span></div>`;
+}
+document.addEventListener("click", async (e) => {
+  const dl = e.target.closest("[data-dl]"), cp = e.target.closest("[data-cp]");
+  if (dl && downloads) {
+    const k = dl.dataset.dl, msg = $(`[data-msg="${k}"]`);
+    try { await downloads.save({filename: `memorial_${k}.html`, data: new Blob([memoDoc(k, lastMemo[k])], {type: "text/html"})}); msg.textContent = "Arquivo salvo."; }
+    catch (err) { msg.textContent = "Download cancelado ou indisponível."; }
+  }
+  if (cp) {
+    const k = cp.dataset.cp, msg = $(`[data-msg="${k}"]`);
+    try { await navigator.clipboard.writeText(memoText(lastMemo[k])); msg.textContent = "Memorial copiado."; }
+    catch (err) { msg.textContent = "Não foi possível copiar."; }
+  }
+});
+
+/* ---------------- gráficos ---------------- */
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const observers = [];
+function figure(el, drawFn) {
+  const s = el.querySelector("svg");
+  const draw = () => drawFn(s, s.clientWidth, s.clientHeight);
+  const ro = new ResizeObserver(draw); ro.observe(s); observers.push(ro); draw();
+}
+function scaleLin(d0, d1, r0, r1) { return v => r0 + (v - d0) / ((d1 - d0) || 1) * (r1 - r0); }
+
+function drawViga(s, W, H, g, mPos, mNeg) {
+  const pad = {l: 56, r: 14, t: 20, b: 26}, half = (H - pad.t - pad.b) / 2;
+  const x = scaleLin(0, g.apoios[g.apoios.length - 1], pad.l, W - pad.r);
+  const mmax = Math.max(...g.Mmax.map(Math.abs), ...g.Mmin.map(Math.abs), 1);
+  const vmax = Math.max(...g.Vmax.map(Math.abs), ...g.Vmin.map(Math.abs), 1);
+  const yM = scaleLin(-mmax, mmax, pad.t, pad.t + half - 8);            /* M positivo para baixo (convenção brasileira) */
+  const yV = scaleLin(vmax, -vmax, pad.t + half + 8, H - pad.b);
+  const path = (xs, ys, f) => xs.map((v, i) => (i ? "L" : "M") + x(v).toFixed(1) + "," + f(ys[i]).toFixed(1)).join("");
+  const band = (a, b, f) => path(g.x, a, f) + path([...g.x].reverse(), [...b].reverse(), f).replace("M", "L") + "Z";
+  const blue = css("--blue2"), ink = css("--ink"), mut = css("--mut");
+  const iMx = g.Mmax.indexOf(Math.max(...g.Mmax)), iMn = g.Mmin.indexOf(Math.min(...g.Mmin));
+  const short = W < 520;
+  s.innerHTML = `
+  <text x="8" y="${pad.t + 12}" font-size="13" fill="${mut}">M (kN·m)</text>
+  <text x="8" y="${pad.t + half + 22}" font-size="13" fill="${mut}">V (kN)</text>
+  <line x1="${pad.l}" x2="${W - pad.r}" y1="${yM(0)}" y2="${yM(0)}" stroke="${ink}" stroke-width="2"/>
+  <path d="${band(g.Mmax, g.Mmin, yM)}" fill="${blue}" fill-opacity=".18" stroke="${blue}" stroke-width="1.5"/>
+  <line x1="${pad.l}" x2="${W - pad.r}" y1="${yV(0)}" y2="${yV(0)}" stroke="${ink}" stroke-width="1"/>
+  <path d="${band(g.Vmax, g.Vmin, yV)}" fill="#e0731a" fill-opacity=".16" stroke="#e0731a" stroke-width="1.5"/>
+  ${g.apoios.map(a => `<path d="M${x(a)},${yM(0)} l-8,13 h16z" fill="${ink}"/>`).join("")}
+  <text x="${x(g.x[iMx])}" y="${Math.min(yM(g.Mmax[iMx]) + 16, pad.t + half)}" text-anchor="middle" font-size="13" font-weight="600" fill="${ink}">${fmt(mPos, 1)}</text>
+  <text x="${x(g.x[iMn])}" y="${Math.max(yM(g.Mmin[iMn]) - 6, 12)}" text-anchor="middle" font-size="13" font-weight="600" fill="${ink}">${fmt(mNeg, 1)}</text>
+  ${short ? "" : `<text x="${W - pad.r}" y="${H - 6}" text-anchor="end" font-size="12" fill="${mut}">Envoltória ELU · M positivo desenhado para baixo</text>`}`;
+}
+
+function drawPilar(s, W, H, r) {
+  const g = r.graficos, half = W < 560 ? W : W * 0.36;
+  const ink = css("--ink"), blue = css("--blue2"), mut = css("--mut");
+  const sc = Math.min((half - 40) / r.b, (H - 70) / r.h);
+  const cx = half / 2, cy = H / 2;
+  const sec = `<rect x="${cx - r.b * sc / 2}" y="${cy - r.h * sc / 2}" width="${r.b * sc}" height="${r.h * sc}" fill="${css("--zone")}" stroke="${ink}" stroke-width="2"/>
+   ${(g.barras || []).map(([bx, by]) => `<circle cx="${cx + bx * sc}" cy="${cy - by * sc}" r="${Math.max(4, 0.01 * sc)}" fill="${blue}"/>`).join("")}
+   <text x="${cx}" y="${cy + r.h * sc / 2 + 20}" text-anchor="middle" font-size="14" fill="${ink}">${fmt(r.b * 100, 0)} × ${fmt(r.h * 100, 0)} cm · ${esc(r.arranjo)}</text>
+   <text x="${cx}" y="${cy - r.h * sc / 2 - 8}" text-anchor="middle" font-size="12" fill="${mut}">+y</text>`;
+  if (W < 560) { s.innerHTML = sec; return; }
+  const x0 = half + 50, x1 = W - 16, y0 = 20, y1 = H - 40;
+  const gx = g.x, gy = g.y, teal = "#0f9f8f";
+  const allN = [...gx.N, ...gy.N], allM = [...gx.M, ...gy.M].map(Math.abs);
+  const nmin = Math.min(...allN), nmax = Math.max(...allN);
+  const mmax = Math.max(...allM, ...g.casos.map(c => Math.max(Math.abs(c.Mx), Math.abs(c.My))), 1);
+  const X = scaleLin(0, mmax * 1.08, x0, x1), Y = scaleLin(nmin, nmax, y1, y0);
+  const line = c => c.N.map((n, i) => X(Math.abs(c.M[i])).toFixed(1) + "," + Y(n).toFixed(1)).join(" ");
+  s.innerHTML = sec + `
+   <polyline points="${line(gx)}" fill="none" stroke="${blue}" stroke-width="2.5"/>
+   <polyline points="${line(gy)}" fill="none" stroke="${teal}" stroke-width="2.5" stroke-dasharray="7 4"/>
+   <line x1="${x0}" x2="${x0}" y1="${y0}" y2="${y1}" stroke="${mut}"/><line x1="${x0}" x2="${x1}" y1="${Y(0)}" y2="${Y(0)}" stroke="${mut}"/>
+   <text x="${x0 + 6}" y="${y1 + 18}" font-size="13" fill="${mut}">N (kN) ↑</text>
+   <text x="${x1}" y="${Y(0) - 6}" text-anchor="end" font-size="13" fill="${mut}">|M| (kN·m) →</text>
+   ${g.casos.map(c => `<circle cx="${X(Math.abs(c.Mx))}" cy="${Y(c.N)}" r="6" fill="${blue}" stroke="#fff"/><circle cx="${X(Math.abs(c.My))}" cy="${Y(c.N)}" r="6" fill="${teal}" stroke="#fff"/>`).join("")}
+   <text x="${x1}" y="${y0 + 4}" text-anchor="end" font-size="13" fill="${blue}">— Mx (direção h)</text>
+   <text x="${x1}" y="${y0 + 22}" text-anchor="end" font-size="13" fill="${teal}">- - My (direção b)</text>
+   <text x="${x1}" y="${H - 8}" text-anchor="end" font-size="12" fill="${mut}">Interação com a armadura adotada · pontos: situações de cálculo</text>`;
+}
+
+function drawLaje(s, W, H, r, campo) {
+  const grid = r.mapas[campo], ny = grid.length, nx = grid[0].length;
+  const pad = 30, sc = Math.min((W - 2 * pad) / r.a, (H - 2 * pad - 20) / r.b);
+  const w = r.a * sc, h = r.b * sc, ox = (W - w) / 2, oy = pad;
+  const flat = grid.flat(), vmin = Math.min(...flat), vmax = Math.max(...flat), lim = Math.max(Math.abs(vmin), Math.abs(vmax), 1e-9);
+  const col = v => { const t = campo === "flecha" ? v / (vmax || 1) : v / lim;
+    return t >= 0 ? `rgba(18,64,224,${(0.08 + 0.85 * t).toFixed(3)})` : `rgba(224,60,60,${(0.08 + 0.85 * -t).toFixed(3)})`; };
+  const dx = w / (nx - 1), dy = h / (ny - 1);
+  let cells = "";
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++)
+    cells += `<rect x="${(ox + (i - 0.5) * dx).toFixed(1)}" y="${(oy + h - (j + 0.5) * dy).toFixed(1)}" width="${(dx + 0.6).toFixed(1)}" height="${(dy + 0.6).toFixed(1)}" fill="${col(grid[j][i])}"/>`;
+  const ink = css("--ink"), mut = css("--mut");
+  const ed = (x1, y1, x2, y2, t) => t === "livre" ? `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${ink}" stroke-dasharray="6 6" stroke-width="2"/>`
+    : `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${ink}" stroke-width="${t === "engastada" ? 7 : 3}"/>`;
+  const b = r.bordas_in;
+  let imax = flat.indexOf(vmax);
+  s.innerHTML = `<defs><clipPath id="cl"><rect x="${ox}" y="${oy}" width="${w}" height="${h}"/></clipPath></defs>
+   <g clip-path="url(#cl)">${cells}</g>
+   ${ed(ox, oy, ox, oy + h, b[0])}${ed(ox + w, oy, ox + w, oy + h, b[1])}${ed(ox, oy + h, ox + w, oy + h, b[2])}${ed(ox, oy, ox + w, oy, b[3])}
+   <text x="${ox + (imax % nx) * dx}" y="${oy + h - Math.floor(imax / nx) * dy - 8}" text-anchor="middle" font-size="14" font-weight="600" fill="${ink}">${fmt(vmax, campo === "flecha" ? 1 : 2)}</text>
+   <text x="${W / 2}" y="${H - 8}" text-anchor="middle" font-size="12" fill="${mut}">${campo === "flecha" ? "Flecha elástica (mm)" : campo + " (kN·m/m, serviço) — azul traciona embaixo"} · borda grossa = engastada, fina = apoiada, tracejada = livre</text>`;
+}
+
+/* ---------------- renderização dos resultados ---------------- */
+const verdict = (ok, txt) => `<div class="verdict ${ok ? "ok" : "bad"}"><b>${ok ? "Atende" : "Não atende"}</b><span>${esc(txt)}</span></div>`;
+const kpi = (t, v) => `<div class="kpi"><small>${esc(t)}</small><strong>${v}</strong></div>`;
+const avisosHTML = a => a && a.length ? `<ul class="avisos">${a.map(x => "<li>" + esc(x) + "</li>").join("")}</ul>` : "";
+const memoBlock = (k, r) => `<details><summary>Memorial de cálculo passo a passo</summary><div class="memo">${memoHTML(r)}</div></details>${actionsBar(k)}`;
+
+const RENDER = {
+  viga(r, el) {
+    const mx = Math.max(...r.vaos.map(v => v.Md_pos)), mn = Math.min(...r.apoios.map(a => a.Md_neg));
+    el.innerHTML = verdict(r.ok, r.ok ? "todas as verificações dos vãos e apoios" : "veja os itens em vermelho") +
+      `<div class="kpis">${kpi("M+ máximo", fmt(mx, 1) + " kN·m")}${kpi("M− máximo", fmt(mn, 1) + " kN·m")}${kpi("d adotado", fmt(r.d * 100, 1) + " cm")}</div>
+      <div class="fig"><svg role="img" aria-label="Envoltórias de momento fletor e cortante"></svg></div>
+      <div class="scroll"><table class="stack"><thead><tr><th>Vão</th><th>Md+</th><th>Armadura inferior</th><th>Estribos</th><th>wk</th><th>Flecha</th><th></th></tr></thead><tbody>
+      ${r.vaos.map(v => `<tr><td>${esc(v.vao)} (${fmt(v.L, 2)} m)</td><td class="n">${fmt(v.Md_pos, 1)} kN·m</td><td><b>${esc(v.barras_pos)}</b> (${fmt(v.As_pos_cm2)} cm²)</td><td>${esc(v.estribos)}</td>
+        <td class="n">${fmt(v.wk_mm, 2)} / ${fmt(v.wk_lim, 1)} mm</td><td class="n">${fmt(v.flecha_mm, 1)} / ${fmt(v.flecha_lim, 1)} mm</td><td class="${v.ok ? "st-ok" : "st-bad"}">${v.ok ? "OK" : "rever"}</td></tr>`).join("")}</tbody></table></div>
+      <div class="scroll"><table class="stack"><thead><tr><th>Apoio</th><th>Md−</th><th>Armadura superior</th><th>Reação máx. (ELU)</th></tr></thead><tbody>
+      ${r.apoios.map(a => `<tr><td>${esc(a.apoio)} (x = ${fmt(a.x, 2)} m)</td><td class="n">${fmt(a.Md_neg, 1)} kN·m</td><td>${a.barras_neg ? "<b>" + esc(a.barras_neg) + "</b> (" + fmt(a.As_neg_cm2) + " cm²)" : "—"}</td><td class="n">${fmt(a.R_max, 1)} kN</td></tr>`).join("")}</tbody></table></div>
+      ${avisosHTML(r.avisos)}${memoBlock("viga", r)}`;
+    figure(el.querySelector(".fig"), (s, W, H) => drawViga(s, W, H, r.graficos, mx, mn));
+  },
+  pilar(r, el) {
+    el.innerHTML = verdict(r.ok, r.ok ? `governa: ${r.governa}` : "aumente a seção ou reveja o arranjo") +
+      `<div class="kpis">${kpi("Arranjo", esc(r.arranjo))}${kpi("As adotada", fmt(r.As_cm2) + " cm²")}${kpi("Taxa", fmt(r.taxa, 2) + " %")}
+       ${kpi("λx / λ1,x", fmt(r.lambda_x, 0) + " / " + fmt(r.lambda1_x, 0))}${kpi("λy / λ1,y", fmt(r.lambda_y, 0) + " / " + fmt(r.lambda1_y, 0))}${kpi("Md,tot x / y", fmt(r.Md_x, 1) + " / " + fmt(r.Md_y, 1))}</div>
+      <div class="fig"><svg role="img" aria-label="Seção do pilar e diagrama de interação"></svg></div>
+      <div class="scroll"><table class="stack"><thead><tr><th>Situação de cálculo</th><th>Nd (kN)</th><th>Mx (kN·m)</th><th>My (kN·m)</th></tr></thead><tbody>
+      ${Object.entries(r.casos).map(([k, c]) => `<tr><td>${esc(k)}</td><td class="n">${fmt(c[0], 0)}</td><td class="n">${fmt(c[1], 1)}</td><td class="n">${fmt(c[2], 1)}</td></tr>`).join("")}</tbody></table></div>
+      ${avisosHTML(r.avisos)}${memoBlock("pilar", r)}`;
+    figure(el.querySelector(".fig"), (s, W, H) => drawPilar(s, W, H, r));
+  },
+  laje(r, el) {
+    el.innerHTML = verdict(r.ok, `flecha elástica ${fmt(r.flecha_mm, 1)} mm (L/250 = ${fmt(r.flecha_lim, 1)} mm)`) +
+      `<div class="kpis">${kpi("Armadura x (inferior)", esc(r.sug_x))}${kpi("Armadura y (inferior)", esc(r.sug_y))}
+       ${kpi("mx / my máx. (serviço)", fmt(r.mx_max / 1.4, 2) + " / " + fmt(r.my_max / 1.4, 2))}</div>
+      <div class="acts" role="group" aria-label="Campo do mapa"><button class="sec" data-campo="mx">mx</button><button class="sec" data-campo="my">my</button><button class="sec" data-campo="flecha">Flecha</button></div>
+      <div class="fig"><svg role="img" aria-label="Mapa da laje"></svg></div>
+      <div class="scroll"><table class="stack"><thead><tr><th>Borda</th><th>Tipo</th><th>Carga na viga — média / máx. (kN/m)</th><th>Armadura negativa</th></tr></thead><tbody>
+      ${r.reacoes.map(b => `<tr><td>${esc(b.borda)}</td><td>${esc(b.tipo)}</td><td class="n">${fmt(b.r_med, 2)} / ${fmt(b.r_max, 2)}</td><td>${b.sug_neg ? esc(b.sug_neg) + " (" + fmt(b.As_neg) + " cm²/m; md " + fmt(b.m_eng, 2) + ")" : "—"}</td></tr>`).join("")}</tbody></table></div>
+      ${avisosHTML(r.avisos)}${memoBlock("laje", r)}`;
+    let campo = "mx";
+    const fig = el.querySelector(".fig");
+    figure(fig, (s, W, H) => drawLaje(s, W, H, r, campo));
+    el.querySelectorAll("[data-campo]").forEach(b => b.addEventListener("click", () => { campo = b.dataset.campo; const s = fig.querySelector("svg"); drawLaje(s, s.clientWidth, s.clientHeight, r, campo); }));
+  },
+  puncao(r, el) {
+    el.innerHTML = verdict(r.ok, `utilização ${fmt(r.util * 100, 0)} %`) +
+      `<div class="kpis">${kpi("τSd em C / τRd2", fmt(r.tC, 2) + " / " + fmt(r.tRd2, 2) + " MPa")}${kpi("τSd em C' / τRd1", fmt(r.tC1, 2) + " / " + fmt(r.tRd1, 2) + " MPa")}</div>
+      ${r.obs ? `<p class="err">${esc(r.obs)}</p>` : ""}${avisosHTML(r.avisos)}${memoBlock("puncao", r)}`;
+  }
+};
+
+document.querySelectorAll("form[data-calc]").forEach(f => f.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const k = f.dataset.calc, el = $("#r-" + k), btn = f.querySelector("button");
+  if (!ready) { el.innerHTML = `<p class="empty">O motor ainda está carregando — aguarde a mensagem “Motor pronto” no topo.</p>`; return; }
+  let data;
+  try { data = payload(f); } catch (err) { el.innerHTML = `<p class="err">${esc(err.message)}</p>`; return; }
+  store.set("verto.form." + k, data.raw);
+  btn.disabled = true; const old = btn.textContent; btn.textContent = "Calculando…"; engine.textContent = "Calculando…";
+  const r = await calc(k, data.p);
+  btn.disabled = false; btn.textContent = old;
+  if (r.erro) { el.innerHTML = `<p class="err">Não foi possível calcular: ${esc(r.erro)}</p>`; return; }
+  if (k === "laje") r.bordas_in = data.p.bordas;
+  lastMemo[k] = r;
+  RENDER[k](r, el);
+  el.scrollIntoView({behavior: "smooth", block: "start"});
+}));
+
+boot();
+}
+</script>
+</body>
+</html>
