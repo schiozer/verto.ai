@@ -58,6 +58,10 @@ com teste contra solução analítica, e proponha commit no repositório.
 Global X→, Y↑, Rz anti-horário. Local x de i→j. N>0 tração. M>0 traciona a face −y local.
 O diagrama de M é desenhado sempre do lado tracionado; o sinal numérico em pilares depende do sentido i→j.
 
-## 6. Responsabilidade
+## 6. Revisão normativa pendente
+Há itens marcados `CONFERIR` aguardando conferência pelo Verto (`REVISAO_NORMATIVA.md` no repositório).
+Enquanto pendentes, citar no memorial os itens envolvidos no cálculo e classificar como estudo preliminar.
+
+## 7. Responsabilidade
 Resultados computacionais não substituem o engenheiro habilitado. Todo memorial sai marcado com a
 situação (estudo preliminar etc.) e as limitações da análise.

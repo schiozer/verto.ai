@@ -1,0 +1,45 @@
+# Revisão normativa pendente — conferência pelo Verto
+
+**Status:** PENDENTE · aberta em 2026-12-03 · responsável: Verto (engenheiro revisor)
+
+Itens implementados com a formulação consagrada (em geral NBR 6118:2014 / NBR 8800:2008) por não ter sido
+possível conferir o texto oficial da edição vigente. Estão marcados `CONFERIR` no código. Até a revisão,
+resultados do motor são ESTUDO PRELIMINAR.
+
+Para cada item: confirmar ("está certo") ou enviar trecho/valor correto → ajustar código, testes e skills.
+
+## 1. NBR 6118:2023 + Emenda 1:2026 (concreto)
+| # | Item | Implementado | Conferir | Código |
+|---|---|---|---|---|
+| 1.1 | Cortante — modelo I (17.4.2.2) | Vc = Vc0 = 0,6·fctd·bw·d; VRd2 = 0,27·αv2·fcd·bw·d; Asw/s = (Vsd−Vc)/(0,9·d·fywd), fywd ≤ 435 MPa; ρsw,mín = 0,2·fctm/fywk | Revisão do modelo I em 2023 | `design/beam.py::cortante_modelo1` |
+| 1.2 | Flecha imediata (17.3.2.1.1) | Branson; Mr = α·fctm·Ic/yt (α = 1,5 ret.; 1,2 T); αf = Δξ/(1+50ρ') | Texto 2023 e ponderação de rigidez nos vãos (Em.1) | `design/beam.py::flecha` |
+| 1.3 | Ponderação (tab. 11.1) e ψ (tab. 11.2) | γg = 1,4 (1,0 fav.), γq = 1,4, γεq = 1,2; ψ0/ψ1/ψ2: resid. 0,5/0,4/0,3; comerc. 0,7/0,6/0,4; bibl./garagem 0,8/0,7/0,6; vento 0,6/0,3/0; temp. 0,6/0,5/0,3 | Alteração da tabela 11.1 em 2023 | `design/combos.py` |
+| 1.4 | Punção | Pilar interno: τRd2 = 0,27·αv·fcd (C); τRd1 = 0,13(1+√(20/d))(100ρfck)^(1/3) + 0,10σcp (C'); K tab. 19.2 | Limite superior de τRd1; **borda/canto (19.5.2.3, Em.1) não implementado — enviar fórmulas** | `design/slab.py` |
+| 1.5 | Relação M–N–1/r (15.3.1), pilares 90 < λ ≤ 140 | Diagrama de cálculo 0,85·ηc·fcd (conservador) | Pico 1,10·fcd e γf3? | `design/advanced.py` |
+| 1.6 | ρmín de lajes (tab. 19.1) | Negativa/positiva principal: ρmín; positiva bidirecional: 0,67ρmín; secundária: 0,5ρmín e ≥ 0,9 cm²/m | Valores 2023 | `design/slab.py::armadura_laje` |
+| 1.7 | Torção (17.5) | Armadura mínima por ramo ρsw,mín·bw/2 | Critério de armadura mínima | `design/advanced.py::torcao_retangular` |
+| 1.8 | Abertura de fissuras (tab. 13.4) | 0,4 / 0,3 / 0,3 / 0,2 mm (CAA I a IV) | Confirmar | `design/beam.py::fissuracao` |
+
+## 2. NBR 8800:2024 (aço)
+| # | Item | Implementado | Conferir | Código |
+|---|---|---|---|---|
+| 2.1 | Área efetiva / larguras efetivas (substitui Q) | **Não implementado** — seções esbeltas geram erro | Enviar expressões | `design/steel.py` |
+| 2.2 | Mcr da FLT (novo cálculo 2024) | Mcr = Cb·π²EIy/Lb²·√[Cw/Iy·(1 + 0,039·J·Lb²/Cw)]; λp = 1,76√(E/fy); Mr = 0,7·fy·W | Expressão 2024 | `design/steel.py::flexao_x` |
+| 2.3 | Demais valores de 2008 mantidos | FLM λp = 0,38√(E/fy); laminado λr = 0,83√(E/0,7fy), Mcr = 0,69EW/λ²; soldado λr = 0,95√(E/(0,7fy/kc)), Mcr = 0,90EkcW/λ²; FLA λp = 3,76√(E/fy), λr = 5,70√(E/fy); b/t: 0,56√(E/fy) (lam.), 0,64√(Ekc/fy) (sold.), alma 1,49√(E/fy); cortante kv = 5, 1,10/1,37/1,24; γa1 = 1,10, γa2 = 1,35; interação 5.5.1.2 | Confirmar se seguem iguais | `design/steel.py` |
+
+## 3. NBR 7190-1:2022 (madeira)
+| # | Item | Implementado | Conferir | Código |
+|---|---|---|---|---|
+| 3.1 | kmod | kmod1: 0,60 / 0,70 / 0,80 / 0,90 / 1,10; kmod2: 1,0 (classes 1–2), 0,8 (3–4) | Tabela 2022 | `design/timber.py` |
+| 3.2 | βM (estabilidade lateral) | (1/0,26π)(βE/γf)(h/b)^1,5/(h/b − 0,63)^0,5, βE = 4, γf = 1,4 | Tabela 8 de 2022 | `design/timber.py::viga` |
+| 3.3 | Padrões quando não informado | E0,05 = 0,7·E0,med; fm,k = fc0,k; ft0,k = fc0,k | Valores por classe | `design/timber.py::Timber` |
+| 3.4 | Demais parâmetros | γw = 1,4 / 1,8; βc = 0,2 (serrada) / 0,1 (MLC); km = 0,7; λ ≤ 140 | Confirmar | `design/timber.py` |
+
+## 4. SAP2000 / ETABS
+| # | Item | Ação |
+|---|---|---|
+| 4.1 | Script OAPI nunca executado | Rodar `motor/examples/saida/portico_sap2000.py` (gerado por `examples/etapa5_integracao.py`) num Windows com SAP2000 e enviar `reacoes.csv` e `deslocamentos.csv` para auditoria |
+
+## Já conferido e incorporado
+ηc (8.2.10.1, 2023); parâmetros de concreto de alta resistência; As + As' ≤ 4 % Ac (17.3.5.2.4, Em.1:2026);
+he da torção (17.5.1.4.1, Em.1:2026); χ da compressão inalterado na NBR 8800:2024.

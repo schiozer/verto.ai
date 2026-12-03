@@ -26,3 +26,5 @@ verto.ai/
 | 5 | Integração: JSON, IFC4, SAP2000/ETABS OAPI + auditoria (Skill 05) | ✅ (OAPI a validar em Windows) |
 
 Começo rápido: ver `motor/README.md`.
+
+> **Revisão normativa pendente:** ver [REVISAO_NORMATIVA.md](REVISAO_NORMATIVA.md). Até a conferência pelo Verto, resultados são estudo preliminar.
