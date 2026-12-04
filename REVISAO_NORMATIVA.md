@@ -94,3 +94,14 @@ he da torção (17.5.1.4.1, Em.1:2026); χ da compressão inalterado na NBR 8800
 | 8.6 | Recalque admissível | 25 mm (entrada) | calculadora |
 | 8.7 | Blocos 5+ estacas (CEB-70) | seção S1 a 0,15·ap; d ≤ 1,5·c1; mín. 0,10 %; cortante S2 não verificada | `bloco_ceb70` |
 | 8.8 | Altura de bloco rígido | h ≥ (A − ap)/3, ≥ 1,2φ, ≥ 60 cm | `bloco_ceb70` |
+
+## 9. Muro de arrimo de flexão (NBR 11682:2009 — em revisão; NBR 6118:2023)
+
+| # | Item | Valor adotado | Onde |
+|---|------|---------------|------|
+| 9.1 | FS tombamento | ≥ 2,0 | `muro_flexao` |
+| 9.2 | FS deslizamento | ≥ 1,5 | `muro_flexao` |
+| 9.3 | Atrito base–solo | δ = 2/3·φ' (entrada) | `muro_flexao` |
+| 9.4 | Empuxo passivo na frente | 50 % de ½·Kp·γ·h² (entrada; 0 se puder ser escavado) | `muro_flexao` |
+| 9.5 | Tensões na base | σméd ≤ σadm; σmáx ≤ 1,3·σadm; resultante no núcleo central | `muro_flexao` |
+| 9.6 | Coeficiente de majoração do empuxo | γf = 1,4 (NBR 8681) | `retaining.py` |

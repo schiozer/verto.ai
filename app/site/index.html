@@ -37,7 +37,7 @@ nav a:focus-visible{outline:3px solid #fff;outline-offset:-3px}
   <div class="top"><h1>Calculadora estrutural</h1><div id="engine" role="status">Preparando o motor de cálculo…</div></div>
   <nav aria-label="Elementos">
     <a href="#viga" data-t="viga">Viga contínua</a><a href="#pilar" data-t="pilar">Pilar</a>
-    <a href="#laje" data-t="laje">Laje</a><a href="#puncao" data-t="puncao">Punção</a><a href="#sapata" data-t="sapata">Sapata</a><a href="#bloco" data-t="bloco">Bloco</a><a href="#divisa" data-t="divisa">Divisa</a><a href="#associada" data-t="associada">Associada</a><a href="#estaca" data-t="estaca">Estaca</a><a href="#recalque" data-t="recalque">Recalque</a><a href="#vento" data-t="vento">Vento e γz</a><a href="#escada" data-t="escada">Escada</a><a href="#reservatorio" data-t="reservatorio">Reservatório</a><a href="#sobre" data-t="sobre">Sobre</a>
+    <a href="#laje" data-t="laje">Laje</a><a href="#puncao" data-t="puncao">Punção</a><a href="#sapata" data-t="sapata">Sapata</a><a href="#bloco" data-t="bloco">Bloco</a><a href="#divisa" data-t="divisa">Divisa</a><a href="#associada" data-t="associada">Associada</a><a href="#estaca" data-t="estaca">Estaca</a><a href="#recalque" data-t="recalque">Recalque</a><a href="#vento" data-t="vento">Vento e γz</a><a href="#muro" data-t="muro">Muro de arrimo</a><a href="#escada" data-t="escada">Escada</a><a href="#reservatorio" data-t="reservatorio">Reservatório</a><a href="#sobre" data-t="sobre">Sobre</a>
   </nav>
 </header>
 
@@ -403,10 +403,37 @@ details summary{cursor:pointer;font-weight:600;font-size:17px;min-height:32px}
   </div>
 </section>
 
+<section class="band" id="t-muro" hidden>
+  <div class="grid">
+    <form data-calc="muro">
+      <h2>Muro de arrimo de flexão</h2>
+      <h3>Geometria</h3>
+      <div class="row2"><label class="f"><span>Altura total H (m)</span><input name="H" value="3" inputmode="decimal"></label>
+      <label class="f"><span>Espessura da base (cm)</span><input name="hs" value="35" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Muro no topo (cm)</span><input name="t_topo" value="20" inputmode="decimal"></label>
+      <label class="f"><span>Muro na base (cm)</span><input name="t_base" value="30" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Ponta — frente (m)</span><input name="ponta" value="0,6" inputmode="decimal"></label>
+      <label class="f"><span>Talão — sob o aterro (m)</span><input name="talao" value="1,8" inputmode="decimal"></label></div>
+      <h3>Solo</h3>
+      <div class="row2"><label class="f"><span>Peso esp. do aterro (kN/m³)</span><input name="gamma_s" value="18" inputmode="decimal"></label>
+      <label class="f"><span>Ângulo de atrito φ' (°)</span><input name="phi_s" value="30" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Sobrecarga q (kN/m²)</span><input name="q" value="10" inputmode="decimal"></label>
+      <label class="f"><span>σadm do solo da base (kPa)</span><input name="sigma_adm" value="200" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Atrito base–solo δ (°; 0 = 2/3 φ')</span><input name="delta" value="0" inputmode="decimal"></label>
+      <label class="f"><span>Solo na frente — altura (m)</span><input name="h_frente" value="1" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>fck (MPa)</span><input name="fck" value="25" inputmode="decimal"></label>
+      <label class="f"><span>Cobrimento (cm)</span><input name="cobrimento" value="4" inputmode="decimal"></label></div>
+      <button type="submit">Calcular muro</button>
+      <p class="hint">Por metro de muro. Face do aterro vertical; terrapleno horizontal; sem água (com drenagem).</p>
+    </form>
+    <div class="res" id="r-muro"><div class="empty">A seção do muro com os empuxos, os fatores de segurança e as armaduras aparecem aqui.</div></div>
+  </div>
+</section>
+
 <section class="band" id="t-sobre" hidden>
   <div style="max-width:70ch;display:grid;gap:12px">
     <h2>Sobre esta calculadora</h2>
-    <p>Os cálculos usam o motor <b>verto_struct</b> (repositório schiozer/verto.ai), o mesmo validado por 154 testes automáticos contra soluções clássicas e outros programas. Ele roda dentro do seu navegador: nada é enviado para fora.</p>
+    <p>Os cálculos usam o motor <b>verto_struct</b> (repositório schiozer/verto.ai), o mesmo validado por 159 testes automáticos contra soluções clássicas e outros programas. Ele roda dentro do seu navegador: nada é enviado para fora.</p>
     <p>Normas de referência: ABNT NBR 6118:2023 + Emenda 1:2026 e, nas fundações, NBR 6122:2022 (com Blévot, CEB-70, Schmertmann e Teixeira & Godoy); no vento, NBR 6123:2023, com os métodos de Blévot, Aoki-Velloso e Décourt-Quaresma. Alguns itens aguardam conferência no texto oficial (cortante modelo I, flecha, tabela 11.1, punção de borda/canto, tabela 19.1) — ver REVISAO_NORMATIVA.md no repositório.</p>
     <p><b>Os resultados são estudo preliminar / pré-dimensionamento</b> e não substituem o projeto assinado por engenheiro habilitado, com ART.</p>
   </div>
@@ -483,7 +510,7 @@ function calc(nome, payload) {
 }
 
 /* ---------------- abas ---------------- */
-const TABS = ["viga", "pilar", "laje", "puncao", "sapata", "bloco", "divisa", "associada", "estaca", "recalque", "vento", "escada", "reservatorio", "sobre"];
+const TABS = ["viga", "pilar", "laje", "puncao", "sapata", "bloco", "divisa", "associada", "estaca", "recalque", "vento", "muro", "escada", "reservatorio", "sobre"];
 function route() {
   const t = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "viga";
   TABS.forEach(x => { $("#t-" + x).hidden = x !== t; });
@@ -500,7 +527,7 @@ document.querySelectorAll("form[data-calc]").forEach(f => {
 });
 
 /* ---------------- montagem dos dados ---------------- */
-const CM = ["bw", "h", "cobrimento", "b", "c1", "c2", "d", "ap", "bp", "phi_e", "e", "D", "pb", "ph", "vb", "vh", "espelho", "piso", "hp", "hf", "ht", "p1x", "p1y", "p2x", "p2y", "folga"];
+const CM = ["bw", "h", "cobrimento", "b", "c1", "c2", "d", "ap", "bp", "phi_e", "e", "D", "pb", "ph", "vb", "vh", "espelho", "piso", "hp", "hf", "ht", "p1x", "p1y", "p2x", "p2y", "folga", "t_topo", "t_base"];
 function payload(f) {
   const k = f.dataset.calc, raw = Object.fromEntries(new FormData(f).entries()), p = {};
   for (const [n, v] of Object.entries(raw)) {
@@ -526,7 +553,7 @@ function memoHTML(r) {
   s.passos.map(q => `<tr><td>${esc(q[0])}</td><td><code>${esc(q[1])}</code></td><td class="n">${typeof q[2] === "number" ? esc(fmt(q[2], 4)) : esc(q[2] ?? "")} ${esc(q[3])}</td><td>${esc(q[4])}</td></tr>`).join("")}</tbody></table></div>`).join("");
 }
 function memoDoc(k, r) {
-  const t = {viga: "Viga contínua", pilar: "Pilar", laje: "Laje maciça", puncao: "Punção", sapata: "Sapata isolada", bloco: "Bloco sobre estacas", estaca: "Capacidade de carga de estaca", vento: "Vento e estabilidade global", escada: "Escada", divisa: "Sapata de divisa com viga alavanca", associada: "Sapata associada", recalque: "Recalque de sapata", reservatorio: "Reservatório retangular"}[k];
+  const t = {viga: "Viga contínua", pilar: "Pilar", laje: "Laje maciça", puncao: "Punção", sapata: "Sapata isolada", bloco: "Bloco sobre estacas", estaca: "Capacidade de carga de estaca", vento: "Vento e estabilidade global", escada: "Escada", muro: "Muro de arrimo de flexão", divisa: "Sapata de divisa com viga alavanca", associada: "Sapata associada", recalque: "Recalque de sapata", reservatorio: "Reservatório retangular"}[k];
   const hoje = new Date().toLocaleDateString("pt-BR");
   return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Memorial — ${esc(t)}</title>
 <style>body{font:12pt/1.45 Arial,sans-serif;margin:2cm;color:#000}h1{font-size:18pt;margin:0}h4{font-size:12pt;margin:14pt 0 4pt}
@@ -765,7 +792,37 @@ function drawRecalque(s, W, H, r) {
   s.innerHTML = o;
 }
 
+function drawMuro(s, W, H, r) {
+  const g = r.geo, ink = css("--ink"), mut = css("--mut"), acc = css("--blue"), bad = css("--bad");
+  const B = r.B, xb = g.ponta + g.t_base, Ht = g.H, pad = 40, ext = 1.2;
+  const sc = Math.min((W - 2 * pad) / (B + ext + 0.8), (H - 2 * pad - 70) / Ht), X = x => pad + 0.5 * sc + x * sc, Y = z => H - pad - 70 - z * sc;
+  let o = `<rect x="${X(xb)}" y="${Y(Ht)}" width="${(B - xb + ext) * sc}" height="${(Ht - g.hs) * sc}" fill="${mut}" fill-opacity=".18"/>`;
+  if (r.h_frente > 0) o += `<rect x="${X(-0.5)}" y="${Y(r.h_frente)}" width="${(g.ponta + 0.5) * sc}" height="${(r.h_frente - g.hs) * sc > 0 ? (r.h_frente - g.hs) * sc : 0}" fill="${mut}" fill-opacity=".18"/>`;
+  const pol = [[0, 0], [B, 0], [B, g.hs], [xb, g.hs], [xb, Ht], [xb - g.t_topo, Ht], [g.ponta, g.hs], [0, g.hs]];
+  o += `<polygon points="${pol.map(p => X(p[0]) + "," + Y(p[1])).join(" ")}" fill="${acc}" fill-opacity=".25" stroke="${ink}" stroke-width="2"/>`;
+  const kq = 1.0 * sc / Math.max(r.Ka * (r.gs * Ht + r.qs), 1) * 0.9;
+  const pe = z => (r.Ka * r.gs * (Ht - z) + r.Ka * r.qs) * kq;
+  o += `<path d="M${X(B + ext)} ${Y(Ht)} L${X(B + ext) + pe(Ht)} ${Y(Ht)} L${X(B + ext) + pe(0)} ${Y(0)} L${X(B + ext)} ${Y(0)}Z" fill="${bad}" fill-opacity=".15" stroke="${bad}"/>`;
+  o += `<text x="${X(B + ext) + 6}" y="${Y(Ht) - 6}" font-size="12" fill="${bad}">empuxo</text>`;
+  const ps = 50 / Math.max(r.smax, 1);
+  const xL = r.e > 0 ? [0, r.Lc] : [B - r.Lc, B];
+  o += `<path d="M${X(0)} ${Y(0)} L${X(0)} ${Y(0) + (r.e > 0 ? r.smax : r.smin) * ps} L${X(B)} ${Y(0) + (r.e > 0 ? r.smin : r.smax) * ps} L${X(B)} ${Y(0)}Z" fill="${acc}" fill-opacity=".2" stroke="${acc}"/>`;
+  o += `<text x="${X(0)}" y="${Y(0) + Math.max(r.smax, r.smin) * ps + 16}" font-size="12" fill="${ink}">σ ${fmt(r.e > 0 ? r.smax : r.smin, 0)} kPa</text><text x="${X(B)}" y="${Y(0) + Math.max(r.smax, r.smin) * ps + 16}" text-anchor="end" font-size="12" fill="${ink}">${fmt(r.e > 0 ? r.smin : r.smax, 0)} kPa</text>`;
+  o += `<text x="${W / 2}" y="${H - 6}" text-anchor="middle" font-size="13" fill="${mut}">B = ${fmt(B, 2)} m · cinza = aterro · azul embaixo = tensão no solo</text>`;
+  s.innerHTML = o;
+}
+
 const RENDER = {
+  muro(r, el) {
+    el.innerHTML = verdict(r.ok, r.ok ? "estabilidade e estrutura" : (!r.ok_geo ? "estabilidade externa não atende" : "estrutura não atende")) +
+      `<div class="kpis">${kpi("FS tombamento (mín. 2,0)", fmt(r.FS_t, 2))}${kpi("FS deslizamento (mín. 1,5)", fmt(r.FS_d, 2))}
+       ${kpi("σ máx. / mín. na base", fmt(r.smax, 0) + " / " + fmt(r.smin, 0) + " kPa")}${kpi("Largura da base", fmt(r.B, 2) + " m")}
+       ${kpi("Muro: face do aterro", esc(r.fuste.sug))}${kpi("Muro: a partir de meia altura", esc(r.fuste.sug_meio))}
+       ${kpi("Talão: face superior", esc(r.talao.sug))}${kpi("Ponta: face inferior", esc(r.ponta.sug))}</div>
+      <div class="fig"><svg role="img" aria-label="Seção do muro de arrimo"></svg></div>
+      ${avisosHTML(r.avisos)}${memoBlock("muro", r)}`;
+    figure(el.querySelector(".fig"), (s, W, H) => drawMuro(s, W, H, r));
+  },
   divisa(r, el) {
     el.innerHTML = verdict(r.ok, r.ok ? `σ na sapata de divisa ${fmt(r.sigma, 0)} kPa` : "veja os itens em vermelho") +
       `<div class="kpis">${kpi("Sapata de divisa a × b", fmt(r.a, 2) + " × " + fmt(r.b, 2) + " m")}${kpi("Reação R1 / alívio ΔN", fmt(r.R1, 0) + " / " + fmt(r.dN, 0) + " kN")}

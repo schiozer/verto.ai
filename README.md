@@ -30,6 +30,7 @@ verto.ai/
 | 8 | Vento NBR 6123:2023 e estabilidade global (γz, α) | ✅ |
 | 9 | Escadas e reservatórios retangulares | ✅ |
 | 10 | Fundações parte 2: divisa com viga alavanca, associada, recalque (Schmertmann), blocos 5–9 estacas (CEB-70) | ✅ |
+| 11 | Muro de arrimo de flexão | ✅ |
 
 Começo rápido: ver `motor/README.md`.
 

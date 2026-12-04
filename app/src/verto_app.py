@@ -19,6 +19,7 @@ from verto_struct.design.section import RCSection
 from verto_struct.design.slab import armadura_laje, puncao_pilar_interno
 from verto_struct.design.stability import estabilidade_global
 from verto_struct.design.stairs import escada as _escada
+from verto_struct.design.retaining import muro_flexao
 from verto_struct.design.wind import CATEGORIAS, forcas_vento
 from verto_struct.design.foundations2 import (bloco_ceb70, recalque_schmertmann, sapata_associada,
                                               sapata_divisa)
@@ -544,6 +545,33 @@ def reservatorio(d: dict) -> dict:
                    "memorial": memorial, "avisos": avisos})
 
 
+# ------------------------------------------------------------------ MURO DE ARRIMO
+def muro(d: dict) -> dict:
+    c, s = Concrete(float(d["fck"])), Steel()
+    delta = float(d.get("delta", 0)) or None
+    r = muro_flexao(float(d["H"]), float(d["hs"]), float(d["t_topo"]), float(d["t_base"]), float(d["ponta"]),
+                    float(d["talao"]), float(d["gamma_s"]), float(d["phi_s"]), float(d.get("q", 0)), float(d["sigma_adm"]),
+                    c, s, delta_base=delta, h_frente=float(d.get("h_frente", 0)), cobrimento=float(d.get("cobrimento", 0.04)))
+    avisos = ["Empuxo ativo de Rankine com terrapleno horizontal, solo sem coesão e SEM água: drenagem (barbacãs, "
+              "dreno de areia/geotêxtil) é obrigatória. Com água ou talude inclinado, o empuxo cresce muito.",
+              "Fatores de segurança mínimos usuais (tombamento 2,0; deslizamento 1,5) — CONFERIR na NBR 11682:2009 "
+              "(em revisão). Estabilidade global (círculo de ruptura) não verificada aqui.",
+              "Passivo na frente da ponta reduzido a 50 %; use 0 se o solo da frente puder ser escavado."]
+    if r["FS_desl"] < 1.5:
+        avisos.append("Deslizamento não atende: aumente o talão, crie um dente (chave de cisalhamento) sob a base "
+                      "ou confirme um atrito base–solo maior com o geotécnico.")
+    if abs(r["e"]) > r["B"] / 6:
+        avisos.append("Resultante fora do núcleo central: parte da base descola do solo.")
+    sec = lambda t, p, ok: {"titulo": t, "status": bool(ok), "passos": _passos({"passos": p})}
+    return _clean({"ok": r["ok"], "ok_geo": r["ok_geo"], "ok_est": r["ok_est"], "B": r["B"], "FS_t": r["FS_tomb"],
+                   "FS_d": r["FS_desl"], "e": r["e"], "smax": r["sigma_max"], "smin": r["sigma_min"], "Lc": r["L_comprimido"],
+                   "Ka": r["Ka"], "fuste": r["fuste"], "talao": r["talao"], "ponta": r["ponta"], "geo": r["geo"],
+                   "h_frente": float(d.get("h_frente", 0)), "gs": float(d["gamma_s"]), "qs": float(d.get("q", 0)),
+                   "memorial": [sec("Estabilidade externa", r["passos_geo"], r["ok_geo"]),
+                                sec("Dimensionamento estrutural (por metro)", r["passos_est"], r["ok_est"])],
+                   "avisos": avisos})
+
+
 def _virgula(o):
     """Bitolas no padrão brasileiro: φ6,3 / φ12,5."""
     import re
@@ -561,7 +589,7 @@ def run(nome: str, payload: str) -> str:
         fn = {"viga": viga, "pilar": pilar, "laje": laje, "puncao": puncao,
               "sapata": sapata, "bloco": bloco, "estaca": estaca, "vento": vento,
               "escada": escada, "reservatorio": reservatorio,
-              "divisa": divisa, "associada": associada, "recalque": recalque}[nome]
+              "divisa": divisa, "associada": associada, "recalque": recalque, "muro": muro}[nome]
         return json.dumps(_virgula(fn(json.loads(payload))), ensure_ascii=False)
     except Exception as exc:     # mensagem legível na página
         return json.dumps({"ok": False, "erro": f"{type(exc).__name__}: {exc}"}, ensure_ascii=False)
