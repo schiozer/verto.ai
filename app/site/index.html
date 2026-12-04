@@ -37,7 +37,7 @@ nav a:focus-visible{outline:3px solid #fff;outline-offset:-3px}
   <div class="top"><h1>Calculadora estrutural</h1><div id="engine" role="status">Preparando o motor de cálculo…</div></div>
   <nav aria-label="Elementos">
     <a href="#viga" data-t="viga">Viga contínua</a><a href="#pilar" data-t="pilar">Pilar</a>
-    <a href="#laje" data-t="laje">Laje</a><a href="#puncao" data-t="puncao">Punção</a><a href="#sapata" data-t="sapata">Sapata</a><a href="#bloco" data-t="bloco">Bloco</a><a href="#estaca" data-t="estaca">Estaca</a><a href="#vento" data-t="vento">Vento e γz</a><a href="#escada" data-t="escada">Escada</a><a href="#reservatorio" data-t="reservatorio">Reservatório</a><a href="#sobre" data-t="sobre">Sobre</a>
+    <a href="#laje" data-t="laje">Laje</a><a href="#puncao" data-t="puncao">Punção</a><a href="#sapata" data-t="sapata">Sapata</a><a href="#bloco" data-t="bloco">Bloco</a><a href="#divisa" data-t="divisa">Divisa</a><a href="#associada" data-t="associada">Associada</a><a href="#estaca" data-t="estaca">Estaca</a><a href="#recalque" data-t="recalque">Recalque</a><a href="#vento" data-t="vento">Vento e γz</a><a href="#escada" data-t="escada">Escada</a><a href="#reservatorio" data-t="reservatorio">Reservatório</a><a href="#sobre" data-t="sobre">Sobre</a>
   </nav>
 </header>
 
@@ -209,7 +209,7 @@ details summary{cursor:pointer;font-weight:600;font-size:17px;min-height:32px}
     <form data-calc="bloco">
       <h2>Bloco sobre estacas</h2>
       <div class="row2"><label class="f"><span>Nd — normal de cálculo (kN)</span><input name="Nd" value="2100" inputmode="decimal"></label>
-      <label class="f"><span>Nº de estacas</span><select name="n"><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option></select></label></div>
+      <label class="f"><span>Nº de estacas</span><select name="n"><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5 (CEB-70)</option><option value="6">6 (CEB-70)</option><option value="7">7 (CEB-70)</option><option value="8">8 (CEB-70)</option><option value="9">9 (CEB-70)</option></select></label></div>
       <div class="row2"><label class="f"><span>Mx,d (kN·m)</span><input name="Mxd" value="0" inputmode="decimal"></label>
       <label class="f"><span>My,d (kN·m)</span><input name="Myd" value="0" inputmode="decimal"></label></div>
       <div class="row2"><label class="f"><span>Pilar (cm) — lado equivalente</span><input name="ap" value="40" inputmode="decimal"></label>
@@ -329,11 +329,85 @@ details summary{cursor:pointer;font-weight:600;font-size:17px;min-height:32px}
   </div>
 </section>
 
+<section class="band" id="t-divisa" hidden>
+  <div class="grid">
+    <form data-calc="divisa">
+      <h2>Sapata de divisa com viga alavanca</h2>
+      <div class="row2"><label class="f"><span>N1 — pilar da divisa (kN)</span><input name="N1" value="800" inputmode="decimal"></label>
+      <label class="f"><span>N2 — pilar interno (kN)</span><input name="N2" value="1200" inputmode="decimal"></label></div>
+      <label class="f"><span>Distância entre eixos dos pilares (m)</span><input name="l" value="4,5" inputmode="decimal"></label>
+      <div class="row2"><label class="f"><span>Pilar 1 — x (cm)</span><input name="p1x" value="20" inputmode="decimal"></label>
+      <label class="f"><span>Pilar 1 — y (cm)</span><input name="p1y" value="40" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Pilar 2 — x (cm)</span><input name="p2x" value="30" inputmode="decimal"></label>
+      <label class="f"><span>Pilar 2 — y (cm)</span><input name="p2y" value="30" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Folga pilar–divisa (cm)</span><input name="folga" value="2,5" inputmode="decimal"></label>
+      <label class="f"><span>Proporção b/a da sapata</span><input name="razao" value="2" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Viga bw (cm)</span><input name="vb" value="40" inputmode="decimal"></label>
+      <label class="f"><span>Viga h (cm)</span><input name="vh" value="120" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>σadm do solo (kPa)</span><input name="sigma_adm" value="250" inputmode="decimal"></label>
+      <label class="f"><span>fck (MPa)</span><input name="fck" value="25" inputmode="decimal"></label></div>
+      <button type="submit">Calcular divisa</button>
+      <p class="hint">Cargas de serviço. x = perpendicular à divisa (direção da viga). O pilar 1 encosta na divisa.</p>
+    </form>
+    <div class="res" id="r-divisa"><div class="empty">A planta com as duas sapatas e a viga alavanca, as reações e as armaduras aparecem aqui.</div></div>
+  </div>
+</section>
+
+<section class="band" id="t-associada" hidden>
+  <div class="grid">
+    <form data-calc="associada">
+      <h2>Sapata associada (dois pilares)</h2>
+      <div class="row2"><label class="f"><span>N1 (kN)</span><input name="N1" value="900" inputmode="decimal"></label>
+      <label class="f"><span>N2 (kN)</span><input name="N2" value="900" inputmode="decimal"></label></div>
+      <label class="f"><span>Distância entre eixos dos pilares (m)</span><input name="l" value="3" inputmode="decimal"></label>
+      <div class="row2"><label class="f"><span>Pilar 1 — x (cm)</span><input name="p1x" value="30" inputmode="decimal"></label>
+      <label class="f"><span>Pilar 1 — y (cm)</span><input name="p1y" value="30" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Pilar 2 — x (cm)</span><input name="p2x" value="30" inputmode="decimal"></label>
+      <label class="f"><span>Pilar 2 — y (cm)</span><input name="p2y" value="30" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Viga de rigidez bw (cm)</span><input name="vb" value="50" inputmode="decimal"></label>
+      <label class="f"><span>Viga h (cm)</span><input name="vh" value="100" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>σadm do solo (kPa)</span><input name="sigma_adm" value="300" inputmode="decimal"></label>
+      <label class="f"><span>fck (MPa)</span><input name="fck" value="25" inputmode="decimal"></label></div>
+      <button type="submit">Calcular sapata associada</button>
+      <p class="hint">Use quando as sapatas isoladas se sobrepõem. Cargas de serviço.</p>
+    </form>
+    <div class="res" id="r-associada"><div class="empty">A planta, os momentos na viga de rigidez e as armaduras aparecem aqui.</div></div>
+  </div>
+</section>
+
+<section class="band" id="t-recalque" hidden>
+  <div class="grid">
+    <form data-calc="recalque">
+      <h2>Recalque de sapata (Schmertmann)</h2>
+      <div class="row2"><label class="f"><span>Sapata B (m)</span><input name="B" value="2" inputmode="decimal"></label>
+      <label class="f"><span>Sapata L (m)</span><input name="L" value="2,5" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Tensão aplicada (kPa)</span><input name="q" value="250" inputmode="decimal"></label>
+      <label class="f"><span>Profundidade de apoio (m)</span><input name="Df" value="1,5" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Peso esp. do solo (kN/m³)</span><input name="gamma" value="18" inputmode="decimal"></label>
+      <label class="f"><span>Tempo (anos)</span><input name="t" value="10" inputmode="decimal"></label></div>
+      <label class="f"><span>Recalque admissível (mm)</span><input name="lim" value="25" inputmode="decimal"></label>
+      <label class="f"><span>Sondagem: uma linha por metro — N_SPT e solo</span><textarea name="perfil" rows="9">6 silte arenoso
+8 silte arenoso
+10 areia siltosa
+12 areia siltosa
+14 areia siltosa
+16 areia siltosa
+18 areia
+20 areia
+22 areia
+25 areia</textarea></label>
+      <button type="submit">Calcular recalque</button>
+      <p class="hint">A sondagem deve passar a profundidade de apoio + 2B (quadrada) a 4B (corrida).</p>
+    </form>
+    <div class="res" id="r-recalque"><div class="empty">O recalque estimado e o fator de influência ao longo da profundidade aparecem aqui.</div></div>
+  </div>
+</section>
+
 <section class="band" id="t-sobre" hidden>
   <div style="max-width:70ch;display:grid;gap:12px">
     <h2>Sobre esta calculadora</h2>
-    <p>Os cálculos usam o motor <b>verto_struct</b> (repositório schiozer/verto.ai), o mesmo validado por 142 testes automáticos contra soluções clássicas e outros programas. Ele roda dentro do seu navegador: nada é enviado para fora.</p>
-    <p>Normas de referência: ABNT NBR 6118:2023 + Emenda 1:2026 e, nas fundações, NBR 6122:2022; no vento, NBR 6123:2023, com os métodos de Blévot, Aoki-Velloso e Décourt-Quaresma. Alguns itens aguardam conferência no texto oficial (cortante modelo I, flecha, tabela 11.1, punção de borda/canto, tabela 19.1) — ver REVISAO_NORMATIVA.md no repositório.</p>
+    <p>Os cálculos usam o motor <b>verto_struct</b> (repositório schiozer/verto.ai), o mesmo validado por 154 testes automáticos contra soluções clássicas e outros programas. Ele roda dentro do seu navegador: nada é enviado para fora.</p>
+    <p>Normas de referência: ABNT NBR 6118:2023 + Emenda 1:2026 e, nas fundações, NBR 6122:2022 (com Blévot, CEB-70, Schmertmann e Teixeira & Godoy); no vento, NBR 6123:2023, com os métodos de Blévot, Aoki-Velloso e Décourt-Quaresma. Alguns itens aguardam conferência no texto oficial (cortante modelo I, flecha, tabela 11.1, punção de borda/canto, tabela 19.1) — ver REVISAO_NORMATIVA.md no repositório.</p>
     <p><b>Os resultados são estudo preliminar / pré-dimensionamento</b> e não substituem o projeto assinado por engenheiro habilitado, com ART.</p>
   </div>
 </section>
@@ -409,7 +483,7 @@ function calc(nome, payload) {
 }
 
 /* ---------------- abas ---------------- */
-const TABS = ["viga", "pilar", "laje", "puncao", "sapata", "bloco", "estaca", "vento", "escada", "reservatorio", "sobre"];
+const TABS = ["viga", "pilar", "laje", "puncao", "sapata", "bloco", "divisa", "associada", "estaca", "recalque", "vento", "escada", "reservatorio", "sobre"];
 function route() {
   const t = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "viga";
   TABS.forEach(x => { $("#t-" + x).hidden = x !== t; });
@@ -426,7 +500,7 @@ document.querySelectorAll("form[data-calc]").forEach(f => {
 });
 
 /* ---------------- montagem dos dados ---------------- */
-const CM = ["bw", "h", "cobrimento", "b", "c1", "c2", "d", "ap", "bp", "phi_e", "e", "D", "pb", "ph", "vb", "vh", "espelho", "piso", "hp", "hf", "ht"];
+const CM = ["bw", "h", "cobrimento", "b", "c1", "c2", "d", "ap", "bp", "phi_e", "e", "D", "pb", "ph", "vb", "vh", "espelho", "piso", "hp", "hf", "ht", "p1x", "p1y", "p2x", "p2y", "folga"];
 function payload(f) {
   const k = f.dataset.calc, raw = Object.fromEntries(new FormData(f).entries()), p = {};
   for (const [n, v] of Object.entries(raw)) {
@@ -452,7 +526,7 @@ function memoHTML(r) {
   s.passos.map(q => `<tr><td>${esc(q[0])}</td><td><code>${esc(q[1])}</code></td><td class="n">${typeof q[2] === "number" ? esc(fmt(q[2], 4)) : esc(q[2] ?? "")} ${esc(q[3])}</td><td>${esc(q[4])}</td></tr>`).join("")}</tbody></table></div>`).join("");
 }
 function memoDoc(k, r) {
-  const t = {viga: "Viga contínua", pilar: "Pilar", laje: "Laje maciça", puncao: "Punção", sapata: "Sapata isolada", bloco: "Bloco sobre estacas", estaca: "Capacidade de carga de estaca", vento: "Vento e estabilidade global", escada: "Escada", reservatorio: "Reservatório retangular"}[k];
+  const t = {viga: "Viga contínua", pilar: "Pilar", laje: "Laje maciça", puncao: "Punção", sapata: "Sapata isolada", bloco: "Bloco sobre estacas", estaca: "Capacidade de carga de estaca", vento: "Vento e estabilidade global", escada: "Escada", divisa: "Sapata de divisa com viga alavanca", associada: "Sapata associada", recalque: "Recalque de sapata", reservatorio: "Reservatório retangular"}[k];
   const hoje = new Date().toLocaleDateString("pt-BR");
   return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Memorial — ${esc(t)}</title>
 <style>body{font:12pt/1.45 Arial,sans-serif;margin:2cm;color:#000}h1{font-size:18pt;margin:0}h4{font-size:12pt;margin:14pt 0 4pt}
@@ -460,7 +534,7 @@ table{border-collapse:collapse;width:100%;font-size:10pt}th,td{border:1px solid 
 .cab{border-bottom:2px solid #1240e0;padding-bottom:8pt;margin-bottom:12pt}.nota{font-size:10pt;border:1px solid #c00;padding:6pt;margin:10pt 0}
 .st-ok{color:#0b7a3b}.st-bad{color:#c0262d}</style></head><body>
 <div class="cab"><h1>Memorial de cálculo — ${esc(t)}</h1><p>Obra: ${esc($("#obra").value || "—")} · Engenheiro: ${esc($("#eng").value || "—")} · Data: ${esc(hoje)}<br>
-Norma: ABNT NBR 6118:2023 + Emenda 1:2026${["sapata", "bloco", "estaca"].includes(k) ? " · NBR 6122:2022" : k === "vento" ? " · NBR 6123:2023" : ""} · Motor verto_struct</p></div>
+Norma: ABNT NBR 6118:2023 + Emenda 1:2026${["sapata", "bloco", "estaca", "divisa", "associada", "recalque"].includes(k) ? " · NBR 6122:2022" : k === "vento" ? " · NBR 6123:2023" : ""} · Motor verto_struct</p></div>
 <p class="nota"><b>Estudo preliminar / pré-dimensionamento.</b> Não substitui projeto assinado por engenheiro habilitado (ART). Itens marcados CONFERIR aguardam revisão normativa.</p>
 ${r.avisos && r.avisos.length ? "<ul>" + r.avisos.map(a => "<li>" + esc(a) + "</li>").join("") + "</ul>" : ""}
 ${memoHTML(r)}</body></html>`;
@@ -600,10 +674,10 @@ function drawBloco(s, W, H, r) {
   const ext = Math.max(...xs.map(Math.abs), ...ys.map(Math.abs)) + R, sc = Math.min(W, H - 30) / (2 * ext) * 0.85, cx = W / 2, cy = (H - 20) / 2;
   const X = x => cx + x * sc, Y = y => cy - y * sc, ink = css("--ink"), acc = css("--blue");
   let o = "";
-  for (let i = 0; i < r.pos.length; i++) { const a = r.pos[i], b = r.pos[(i + 1) % r.pos.length]; if (r.pos.length > 2 || i === 0) o += `<line x1="${X(a[0])}" y1="${Y(a[1])}" x2="${X(b[0])}" y2="${Y(b[1])}" stroke="${acc}" stroke-width="5" stroke-linecap="round"/>`; }
+  if (r.metodo !== "ceb70") for (let i = 0; i < r.pos.length; i++) { const a = r.pos[i], b = r.pos[(i + 1) % r.pos.length]; if (r.pos.length > 2 || i === 0) o += `<line x1="${X(a[0])}" y1="${Y(a[1])}" x2="${X(b[0])}" y2="${Y(b[1])}" stroke="${acc}" stroke-width="5" stroke-linecap="round"/>`; }
   r.pos.forEach((p, i) => { o += `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="${r.phi_e / 2 * sc}" fill="none" stroke="${ink}" stroke-width="2"/><text x="${X(p[0])}" y="${Y(p[1]) + (p[1] > 0.01 ? -1 : 1) * (r.phi_e / 2 * sc + 10) + (p[1] > 0.01 ? 0 : 8)}" text-anchor="middle" font-size="14" font-weight="600" fill="${ink}">${fmt(r.Ni[i], 0)} kN</text>`; });
   o += `<rect x="${cx - r.ap / 2 * sc}" y="${cy - r.ap / 2 * sc}" width="${r.ap * sc}" height="${r.ap * sc}" fill="${ink}" fill-opacity=".85"/>`;
-  o += `<text x="${W / 2}" y="${H - 6}" text-anchor="middle" fill="${css("--mut")}" font-size="13">linhas azuis = tirantes (${esc(r.barras)} por lado); valores = carga de cálculo em cada estaca</text>`;
+  o += `<text x="${W / 2}" y="${H - 6}" text-anchor="middle" fill="${css("--mut")}" font-size="13">${r.metodo === "ceb70" ? "valores = carga de cálculo em cada estaca" : "linhas azuis = tirantes (" + esc(r.barras) + " por lado); valores = carga de cálculo em cada estaca"}</text>`;
   s.innerHTML = o;
 }
 function drawEstaca(s, W, H, r) {
@@ -661,7 +735,64 @@ function drawEscada(s, W, H, r) {
   s.innerHTML = o;
 }
 
+function drawSapViga(s, W, H, r, tipo) {
+  const ink = css("--ink"), mut = css("--mut"), acc = css("--blue");
+  let rects = [], x1, x2, xmin, xmax, ymax;
+  if (tipo === "divisa") {
+    x1 = r.xp1; x2 = r.xp1 + r.l;
+    rects.push([0, r.a, r.b, "Sapata 1"]); rects.push([x2 - r.A2 / 2, x2 + r.A2 / 2, r.B2, "Sapata 2"]);
+    xmin = -0.4; xmax = x2 + r.A2 / 2 + 0.3; ymax = Math.max(r.b, r.B2);
+  } else {
+    x1 = 0; x2 = r.l; rects.push([r.x0, r.x0 + r.A, r.B, ""]); xmin = r.x0 - 0.3; xmax = r.x0 + r.A + 0.3; ymax = r.B;
+  }
+  const sc = Math.min((W - 40) / (xmax - xmin), (H - 60) / (ymax + 0.6)), X = x => 20 + (x - xmin) * sc, cy = (H - 20) / 2, Y = y => cy - y * sc;
+  let o = "";
+  if (tipo === "divisa") o += `<line x1="${X(0)}" y1="12" x2="${X(0)}" y2="${H - 30}" stroke="${css("--bad")}" stroke-width="3" stroke-dasharray="8 5"/><text x="${X(0) - 6}" y="24" text-anchor="end" font-size="13" fill="${css("--bad")}">divisa</text>`;
+  rects.forEach(q => { o += `<rect x="${X(q[0])}" y="${Y(q[2] / 2)}" width="${(q[1] - q[0]) * sc}" height="${q[2] * sc}" fill="${acc}" fill-opacity=".10" stroke="${ink}" stroke-width="2"/>`; });
+  o += `<rect x="${X(x1)}" y="${Y(r.viga.bw / 2)}" width="${(x2 - x1) * sc}" height="${r.viga.bw * sc}" fill="${acc}" fill-opacity=".35"/>`;
+  [[x1, r.p1], [x2, r.p2]].forEach((p, i) => { o += `<rect x="${X(p[0] - p[1][0] / 2)}" y="${Y(p[1][1] / 2)}" width="${p[1][0] * sc}" height="${p[1][1] * sc}" fill="${ink}"/><text x="${X(p[0])}" y="${Y(p[1][1] / 2) - 8}" text-anchor="middle" font-size="13" font-weight="600" fill="${ink}">P${i + 1}</text>`; });
+  o += `<text x="${W / 2}" y="${H - 8}" text-anchor="middle" font-size="13" fill="${mut}">${tipo === "divisa" ? "sapata 1: " + fmt(r.a, 2) + " × " + fmt(r.b, 2) + " m · sapata 2: " + fmt(r.A2, 2) + " × " + fmt(r.B2, 2) + " m · faixa azul = viga alavanca" : fmt(r.A, 2) + " × " + fmt(r.B, 2) + " m · faixa azul = viga de rigidez"}</text>`;
+  s.innerHTML = o;
+}
+function drawRecalque(s, W, H, r) {
+  const ink = css("--ink"), mut = css("--mut"), acc = css("--blue"), pad = {l: 56, r: 20, t: 16, b: 36};
+  const zs = r.camadas.map(c => c[0]), zmax = r.Df + r.z0, Im = Math.max(...r.camadas.map(c => c[1])) * 1.1;
+  const x = scaleLin(0, Im, pad.l, W - pad.r), y = scaleLin(r.Df, zmax, pad.t, H - pad.b);
+  let o = `<line x1="${pad.l}" y1="${pad.t}" x2="${pad.l}" y2="${H - pad.b}" stroke="${mut}"/><line x1="${pad.l}" y1="${pad.t}" x2="${W - pad.r}" y2="${pad.t}" stroke="${mut}"/>`;
+  for (let z = Math.ceil(r.Df); z <= zmax; z++) o += `<text x="${pad.l - 8}" y="${y(z) + 4}" text-anchor="end" font-size="12" fill="${mut}">${z} m</text>`;
+  o += `<path d="M${x(0)} ${y(r.camadas[0][0])} ` + r.camadas.map(c => `L${x(c[1])} ${y(c[0])}`).join(" ") + ` L${x(0)} ${y(zmax)}Z" fill="${acc}" fill-opacity=".18" stroke="${acc}" stroke-width="2.5"/>`;
+  o += `<text x="${(pad.l + W) / 2}" y="${H - 8}" text-anchor="middle" font-size="12" fill="${mut}">fator de influência Iz (área maior = camada que mais recalca)</text>`;
+  s.innerHTML = o;
+}
+
 const RENDER = {
+  divisa(r, el) {
+    el.innerHTML = verdict(r.ok, r.ok ? `σ na sapata de divisa ${fmt(r.sigma, 0)} kPa` : "veja os itens em vermelho") +
+      `<div class="kpis">${kpi("Sapata de divisa a × b", fmt(r.a, 2) + " × " + fmt(r.b, 2) + " m")}${kpi("Reação R1 / alívio ΔN", fmt(r.R1, 0) + " / " + fmt(r.dN, 0) + " kN")}
+       ${kpi("Sapata do P2 (N = " + fmt(r.N2r, 0) + " kN)", fmt(r.A2, 2) + " × " + fmt(r.B2, 2) + " m")}${kpi("Viga: Mk / Vk", fmt(r.viga.Mk, 0) + " kN·m / " + fmt(r.viga.Vk, 0) + " kN")}
+       ${kpi("Viga: armadura superior", esc(r.viga.barras))}${kpi("Viga: estribos", esc(r.viga.estribos.replace(" (2 ramos)", "")))}
+       ${kpi("Sapata de divisa: h", fmt(r.h_sap * 100, 0) + " cm")}${kpi("Sapata de divisa: armadura transversal", esc(r.arm_sap))}</div>
+      <div class="fig"><svg role="img" aria-label="Planta da sapata de divisa com viga alavanca"></svg></div>
+      ${avisosHTML(r.avisos)}${memoBlock("divisa", r)}`;
+    figure(el.querySelector(".fig"), (s, W, H) => drawSapViga(s, W, H, r, "divisa"));
+  },
+  associada(r, el) {
+    el.innerHTML = verdict(r.ok, `σ uniforme ${fmt(r.sigma, 0)} kPa`) +
+      `<div class="kpis">${kpi("Sapata A × B", fmt(r.A, 2) + " × " + fmt(r.B, 2) + " m")}${kpi("Mk entre pilares / balanços", fmt(r.M_neg, 0) + " / " + fmt(r.M_pos, 0) + " kN·m")}
+       ${kpi("Viga: superior / inferior", esc(r.viga.sup) + " / " + esc(r.viga.inf))}${kpi("Viga: estribos", esc(r.viga.estribos.replace(" (2 ramos)", "")))}
+       ${kpi("Sapata: h", fmt(r.h_sap * 100, 0) + " cm")}${kpi("Sapata: armadura transversal", esc(r.arm_sap))}</div>
+      <div class="fig"><svg role="img" aria-label="Planta da sapata associada"></svg></div>
+      ${avisosHTML(r.avisos)}${memoBlock("associada", r)}`;
+    figure(el.querySelector(".fig"), (s, W, H) => drawSapViga(s, W, H, r, "associada"));
+  },
+  recalque(r, el) {
+    el.innerHTML = verdict(r.ok, `recalque estimado ${fmt(r.rho, 1)} mm (limite ${fmt(r.lim, 0)} mm)`) +
+      `<div class="kpis">${kpi("Recalque estimado", fmt(r.rho, 1) + " mm")}${kpi("C1 / C2", fmt(r.C1, 2) + " / " + fmt(r.C2, 2))}
+       ${kpi("Profundidade de influência", "até " + fmt(r.Df + r.z0, 1) + " m")}</div>
+      <div class="fig"><svg role="img" aria-label="Fator de influência ao longo da profundidade"></svg></div>
+      ${avisosHTML(r.avisos)}${memoBlock("recalque", r)}`;
+    figure(el.querySelector(".fig"), (s, W, H) => drawRecalque(s, W, H, r));
+  },
   escada(r, el) {
     el.innerHTML = verdict(r.ok, r.ok ? "flexão, cortante, fissuras e flecha" : "veja os itens em vermelho") +
       `<div class="kpis">${kpi("Armadura principal (" + fmt(r.As) + " cm²/m)", esc(r.sug))}${kpi("Distribuição", esc(r.sug_dist))}
@@ -699,6 +830,16 @@ const RENDER = {
     figure(el.querySelector(".fig"), (s, W, H) => drawSapata(s, W, H, r));
   },
   bloco(r, el) {
+    if (r.metodo === "ceb70") {
+      el.innerHTML = verdict(r.ok, r.ok ? `compressão diagonal ${fmt(r.tau_util * 100, 0)} %` : "reveja altura, espaçamento ou carga nas estacas") +
+        `<div class="kpis">${kpi("Bloco A × B × h", fmt(r.A, 2) + " × " + fmt(r.B, 2) + " × " + fmt(r.h, 2) + " m")}${kpi("Entre eixos", fmt(r.e * 100, 0) + " cm")}
+         ${kpi("Armadura em x (" + fmt(r.As_x) + " cm²)", esc(r.barras_x))}${kpi("Armadura em y (" + fmt(r.As_y) + " cm²)", esc(r.barras_y))}
+         ${kpi("Estaca mais carregada (cálculo)", fmt(Math.max(...r.Ni), 0) + " kN")}${kpi("Compressão diagonal", fmt(r.tau_util * 100, 0) + " %")}</div>
+        <div class="fig"><svg role="img" aria-label="Planta do bloco com estacas"></svg></div>
+        ${avisosHTML(r.avisos)}${memoBlock("bloco", r)}`;
+      figure(el.querySelector(".fig"), (s, W, H) => drawBloco(s, W, H, r));
+      return;
+    }
     el.innerHTML = verdict(r.ok, r.ok ? `bielas a ${fmt(r.theta, 1)}°` : "reveja altura, espaçamento ou carga nas estacas") +
       `<div class="kpis">${kpi("Altura útil d / h", fmt(r.d * 100, 0) + " / " + fmt(r.h * 100, 0) + " cm")}${kpi("Entre eixos", fmt(r.e * 100, 0) + " cm")}
        ${kpi("Tirante (por lado)", fmt(r.T, 0) + " kN")}${kpi("Armadura (por lado)", esc(r.barras) + " (" + fmt(r.As) + " cm²)")}

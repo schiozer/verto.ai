@@ -20,6 +20,8 @@ from verto_struct.design.slab import armadura_laje, puncao_pilar_interno
 from verto_struct.design.stability import estabilidade_global
 from verto_struct.design.stairs import escada as _escada
 from verto_struct.design.wind import CATEGORIAS, forcas_vento
+from verto_struct.design.foundations2 import (bloco_ceb70, recalque_schmertmann, sapata_associada,
+                                              sapata_divisa)
 from verto_struct.design.foundations import (AOKI_ESTACA, AOKI_SOLO, bloco_estacas, capacidade_estaca, sapata_isolada,
                                              tensoes_solo)
 
@@ -328,6 +330,21 @@ def bloco(d: dict) -> dict:
     c, s = Concrete(float(d["fck"])), Steel()
     e = float(d.get("e", 0)) or None
     Q = float(d.get("Qadm", 0)) or None
+    if int(d["n"]) > 4:
+        ap = float(d["ap"])
+        r = bloco_ceb70(float(d["Nd"]), int(d["n"]), ap, ap, float(d["phi_e"]), c, s, e=e,
+                        Mxd=float(d.get("Mxd", 0)), Myd=float(d.get("Myd", 0)), Q_adm=Q)
+        avisos = [AVISO_FUND, "Bloco rígido pelo método do CEB-70 (flexão na seção S1 e compressão diagonal no pilar). "
+                  "Distribuir a armadura em faixas sobre as estacas; a verificação da cortante na seção S2 do CEB-70 "
+                  "não está implementada — CONFERIR."]
+        if r["tracao_em_estaca"]:
+            avisos.append("Há estaca tracionada: verificar a estaca e a ligação à tração.")
+        ax, ay = r["armadura"]["x"], r["armadura"]["y"]
+        return _clean({"ok": r["ok"], "metodo": "ceb70", "n": r["n"], "e": r["e"], "d": r["d"], "h": r["h"], "A": r["A"], "B": r["B"],
+                       "barras_x": ax["barras"], "As_x": ax["As_cm2"], "barras_y": ay["barras"], "As_y": ay["As_cm2"],
+                       "tau_util": r["tau_util"], "Ni": r["N_estacas"], "pos": r["posicoes"], "ap": ap,
+                       "phi_e": float(d["phi_e"]), "Qadm": Q, "barras": ax["barras"],
+                       "memorial": [_sec(f"Bloco sobre {r['n']} estacas (CEB-70)", r)], "avisos": avisos})
     r = bloco_estacas(float(d["Nd"]), int(d["n"]), float(d["ap"]), float(d["phi_e"]), c, s, e=e,
                       Mxd=float(d.get("Mxd", 0)), Myd=float(d.get("Myd", 0)), Q_adm=Q)
     barras, _, _ = _barras_txt(r["As_cm2"] / 1e4)
@@ -340,6 +357,57 @@ def bloco(d: dict) -> dict:
                    "lim_pil": r["lim_pilar"], "lim_est": r["lim_estaca"], "Ni": r["N_estacas"], "pos": r["posicoes"],
                    "ap": float(d["ap"]), "phi_e": float(d["phi_e"]), "Qadm": Q,
                    "memorial": [_sec(f"Bloco sobre {r['n']} estacas (Blévot)", r)], "avisos": avisos})
+
+
+def divisa(d: dict) -> dict:
+    c, s = Concrete(float(d["fck"])), Steel()
+    r = sapata_divisa(float(d["N1"]), float(d["N2"]), float(d["l"]), (float(d["p1x"]), float(d["p1y"])),
+                      (float(d["p2x"]), float(d["p2y"])), float(d["sigma_adm"]), c, s, folga=float(d.get("folga", 0.025)),
+                      razao=float(d.get("razao", 2)), viga=(float(d["vb"]), float(d["vh"])))
+    s2 = r["sapata_p2"]
+    avisos = [AVISO_FUND, "Viga alavanca rígida ligando a sapata de divisa ao pilar interno; cargas de serviço; "
+              "o pilar P1 fica excêntrico em relação à sapata e a viga equilibra o momento.",
+              "Alívio no pilar interno considerado em 50 % (NBR 6122) — CONFERIR. Se o pilar interno tiver carga "
+              "acidental grande, verificar também o caso sem a sobrecarga (alívio maior que a carga mínima)."]
+    if r["N2_red"] <= 0:
+        avisos.append("O alívio supera a carga do pilar interno: a viga precisa de outro apoio (tração na fundação).")
+    memorial = [_sec("Sapata de divisa e viga alavanca", r), _sec("Sapata do pilar interno (carga reduzida)", s2)]
+    return _clean({"ok": r["ok"], "a": r["a"], "b": r["b"], "e": r["e"], "R1": r["R1"], "dN": r["dN"], "N2r": r["N2_red"],
+                   "sigma": r["sigma"], "viga": r["viga"], "h_sap": r["h_sapata"], "arm_sap": r["arm_sapata"],
+                   "A2": s2.get("A"), "B2": s2.get("B"), "h2": s2.get("h"), "l": float(d["l"]), "xp1": r["xp1"],
+                   "p1": [float(d["p1x"]), float(d["p1y"])], "p2": [float(d["p2x"]), float(d["p2y"])],
+                   "memorial": memorial, "avisos": avisos})
+
+
+def associada(d: dict) -> dict:
+    c, s = Concrete(float(d["fck"])), Steel()
+    r = sapata_associada(float(d["N1"]), float(d["N2"]), float(d["l"]), (float(d["p1x"]), float(d["p1y"])),
+                         (float(d["p2x"]), float(d["p2y"])), float(d["sigma_adm"]), c, s, viga=(float(d["vb"]), float(d["vh"])))
+    avisos = [AVISO_FUND, "Sapata retangular centrada na resultante (tensão uniforme no solo), com viga de rigidez "
+              "entre os pilares. Com cargas muito diferentes, a sapata fica longa: avalie sapata trapezoidal ou viga alavanca."]
+    return _clean({"ok": r["ok"], "A": r["A"], "B": r["B"], "x0": r["x0"], "xr": r["xr"], "sigma": r["sigma"],
+                   "M_neg": r["M_neg"], "M_pos": r["M_pos"], "Vk": r["Vk"], "viga": r["viga"], "h_sap": r["h_sapata"],
+                   "arm_sap": r["arm_sapata"], "l": float(d["l"]),
+                   "p1": [float(d["p1x"]), float(d["p1y"])], "p2": [float(d["p2x"]), float(d["p2y"])],
+                   "memorial": [_sec("Sapata associada", r)], "avisos": avisos})
+
+
+def recalque(d: dict) -> dict:
+    spt, solos = _perfil(d["perfil"])
+    B, L = float(d["B"]), float(d["L"])
+    q = float(d["q"])
+    r = recalque_schmertmann(B, L, q, float(d["Df"]), spt, solos, float(d.get("gamma", 18)), float(d.get("t", 10)))
+    lim = float(d.get("lim", 25))
+    avisos = ["Schmertmann (1978) com módulo pelo SPT (Teixeira & Godoy, 1996): estimativa para solos granulares e "
+              "siltes; em argilas saturadas o recalque por adensamento exige ensaios — este método não o cobre.",
+              "Sem nível d'água no cálculo das tensões efetivas. O limite de recalque é escolha do engenheiro "
+              "(usual 25 mm para sapatas isoladas; recalque diferencial e distorção angular também — CONFERIR)."]
+    if r.get("solo_aproximado"):
+        avisos.append("Alguma camada usou o solo mais próximo da tabela de Teixeira & Godoy.")
+    cam = r["camadas"][:: max(1, len(r["camadas"]) // 20)]
+    return _clean({"ok": r["rho_mm"] <= lim, "rho": r["rho_mm"], "lim": lim, "C1": r.get("C1"), "C2": r.get("C2"),
+                   "zp": r.get("zp"), "z0": r.get("z0"), "Df": float(d["Df"]), "camadas": cam,
+                   "memorial": [_sec("Recalque imediato — Schmertmann", r, r["rho_mm"] <= lim)], "avisos": avisos})
 
 
 def _perfil(txt: str):
@@ -492,7 +560,8 @@ def run(nome: str, payload: str) -> str:
     try:
         fn = {"viga": viga, "pilar": pilar, "laje": laje, "puncao": puncao,
               "sapata": sapata, "bloco": bloco, "estaca": estaca, "vento": vento,
-              "escada": escada, "reservatorio": reservatorio}[nome]
+              "escada": escada, "reservatorio": reservatorio,
+              "divisa": divisa, "associada": associada, "recalque": recalque}[nome]
         return json.dumps(_virgula(fn(json.loads(payload))), ensure_ascii=False)
     except Exception as exc:     # mensagem legível na página
         return json.dumps({"ok": False, "erro": f"{type(exc).__name__}: {exc}"}, ensure_ascii=False)

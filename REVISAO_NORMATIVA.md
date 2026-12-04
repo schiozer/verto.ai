@@ -81,3 +81,16 @@ he da torção (17.5.1.4.1, Em.1:2026); χ da compressão inalterado na NBR 8800
 | 7.5 | Abertura de fissuras para estanqueidade | wk ≤ 0,2 mm (entrada) | `reservatorio` |
 | 7.6 | Flexo-tração nas paredes | As = As,flexão + Nd/(2·fyd) por face | `tanks.py` |
 | 7.7 | Sobrecarga na tampa | 1,0 kN/m² (entrada) | `reservatorio` |
+
+## 8. Fundações parte 2 (NBR 6122:2022 / NBR 6118:2023)
+
+| # | Item | Valor adotado | Onde |
+|---|------|---------------|------|
+| 8.1 | Alívio no pilar interno (viga alavanca) | 50 % de ΔN | `sapata_divisa` |
+| 8.2 | Proporção b/a da sapata de divisa | 2 (entrada) | `sapata_divisa` |
+| 8.3 | Altura das sapatas com viga (balanço transversal) | h ≥ c/2 e ≥ 40 cm (prática) | `foundations2.py` |
+| 8.4 | Teixeira & Godoy (1996): E = α·K·N | α 3/5/7; K por solo (`TG_K`), solos compostos mapeados (`TG_MAPA`) | `foundations2.py` |
+| 8.5 | Schmertmann (1978): Iz, C1, C2 | conforme publicação; sem nível d'água | `recalque_schmertmann` |
+| 8.6 | Recalque admissível | 25 mm (entrada) | calculadora |
+| 8.7 | Blocos 5+ estacas (CEB-70) | seção S1 a 0,15·ap; d ≤ 1,5·c1; mín. 0,10 %; cortante S2 não verificada | `bloco_ceb70` |
+| 8.8 | Altura de bloco rígido | h ≥ (A − ap)/3, ≥ 1,2φ, ≥ 60 cm | `bloco_ceb70` |

@@ -29,6 +29,7 @@ verto.ai/
 | 7 | Fundações NBR 6122:2022: sapata, bloco (Blévot), estacas (Aoki-Velloso, Décourt-Quaresma) | ✅ |
 | 8 | Vento NBR 6123:2023 e estabilidade global (γz, α) | ✅ |
 | 9 | Escadas e reservatórios retangulares | ✅ |
+| 10 | Fundações parte 2: divisa com viga alavanca, associada, recalque (Schmertmann), blocos 5–9 estacas (CEB-70) | ✅ |
 
 Começo rápido: ver `motor/README.md`.
 
