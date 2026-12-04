@@ -20,6 +20,7 @@ from verto_struct.design.slab import armadura_laje, puncao_pilar_interno
 from verto_struct.design.stability import estabilidade_global
 from verto_struct.design.stairs import escada as _escada
 from verto_struct.design.retaining import muro_flexao
+from verto_struct.design.special import consolo as _consolo, dente_gerber, viga_parede
 from verto_struct.design.wind import CATEGORIAS, forcas_vento
 from verto_struct.design.foundations2 import (bloco_ceb70, recalque_schmertmann, sapata_associada,
                                               sapata_divisa)
@@ -572,6 +573,53 @@ def muro(d: dict) -> dict:
                    "avisos": avisos})
 
 
+# ------------------------------------------------------------------ ELEMENTOS ESPECIAIS (BIELAS E TIRANTES)
+AVISO_BT = ("Limites das bielas e nós (fcd1/fcd2/fcd3) e ângulo 0,57 ≤ tan θ ≤ 2 conforme NBR 6118:2023, 22.3 — "
+            "CONFERIR a numeração e os valores na edição vigente. Ancoragem dos tirantes não verificada aqui.")
+
+
+def consolo(d: dict) -> dict:
+    c, s = Concrete(float(d["fck"])), Steel()
+    Fd, a, b, h, dd = float(d["Fd"]), float(d["a"]), float(d["b"]), float(d["h"]), float(d["d"])
+    Hd = float(d["Hd"]) if str(d.get("Hd", "")).strip() not in ("", "auto") else None
+    tipo = d.get("tipo", "consolo")
+    if tipo == "dente":
+        r = dente_gerber(Fd, a, b, h, dd, c, s, Hd, float(d.get("c_apoio", 0.15)))
+    else:
+        r = _consolo(Fd, a, b, h, dd, c, s, Hd, float(d.get("c_apoio", 0.15)), float(d.get("larg_pilar", 0.4)))
+    avisos = [AVISO_BT, "Hd padrão = 0,2·Fd quando não informado; a NBR 9062:2017 dá o valor conforme o tipo de apoio "
+              "(elastômero, chapa, junta seca…) — CONFERIR.",
+              "Tirante ancorado na extremidade com barra transversal soldada ou laço; costura como estribos horizontais "
+              "em 2/3 de d (s ≤ 10 cm e ≤ a)."]
+    if r["tipo"] != "curto":
+        avisos.append(f"a/d = {r['a_d']:.2f}: consolo {r['tipo']}. Este cálculo cobre 0,5 ≤ a/d ≤ 1,0 "
+                      "(consolo muito curto: atrito-cisalhamento, NBR 9062 — não implementado).")
+    out = {"ok": r["ok"], "tipo_el": tipo, "classe": r["tipo"], "a_d": r["a_d"], "z": r["z"], "theta": r["theta"], "T": r["T"],
+           "As": r["As"], "barras": r["barras"], "As_cost": r["As_cost"], "costura": r["costura"], "s_apoio": r["s_apoio"],
+           "s_biela": r["s_biela"], "fcd3": r["fcd3"], "Hd": r["Hd"], "geo": {"a": a, "h": h, "d": dd, "c": float(d.get("c_apoio", 0.15))},
+           "memorial": [_sec("Dente Gerber" if tipo == "dente" else "Consolo curto", r)], "avisos": avisos}
+    if tipo == "dente":
+        out.update({"As_susp": r["As_susp"], "suspensao": r["suspensao"]})
+    return _clean(out)
+
+
+def vigaparede(d: dict) -> dict:
+    c, s = Concrete(float(d["fck"])), Steel()
+    r = viga_parede(float(d["p"]), float(d["l"]), float(d["h"]), float(d["b"]), c, s, float(d.get("c_apoio", 0.3)),
+                    float(d.get("p_inf", 0)), mef=True)
+    avisos = [AVISO_BT, "Viga-parede biapoiada com carga uniforme. Braço z e faixa do tirante por Leonhardt & Mönnig; "
+              "o z por elementos finitos (chapa elástica) aparece no memorial como conferência.",
+              "Tirante inteiro até os apoios, ancorado além da face (laço ou gancho horizontal); malha nas duas faces; "
+              "apoios e cargas concentradas exigem verificação local."]
+    if r["l_h"] >= 2:
+        avisos.append("l/h ≥ 2: não é viga-parede — use a aba Viga.")
+    return _clean({"ok": r["ok"], "tipo": r["tipo"], "l_h": r["l_h"], "z": r["z"], "z_mef": r["z_mef"], "faixa": r["faixa"],
+                   "M": r["M"], "T": r["T"], "As": r["As"], "barras": r["barras"], "R": r["R"], "s_apoio": r["s_apoio"],
+                   "s_biela": r["s_biela"], "fcd3": r["fcd3"], "malha": r["malha"], "theta": r["theta"],
+                   "geo": {"l": float(d["l"]), "h": float(d["h"]), "c": float(d.get("c_apoio", 0.3))},
+                   "memorial": [_sec("Viga-parede", r)], "avisos": avisos})
+
+
 def _virgula(o):
     """Bitolas no padrão brasileiro: φ6,3 / φ12,5."""
     import re
@@ -589,7 +637,8 @@ def run(nome: str, payload: str) -> str:
         fn = {"viga": viga, "pilar": pilar, "laje": laje, "puncao": puncao,
               "sapata": sapata, "bloco": bloco, "estaca": estaca, "vento": vento,
               "escada": escada, "reservatorio": reservatorio,
-              "divisa": divisa, "associada": associada, "recalque": recalque, "muro": muro}[nome]
+              "divisa": divisa, "associada": associada, "recalque": recalque, "muro": muro,
+              "consolo": consolo, "vigaparede": vigaparede}[nome]
         return json.dumps(_virgula(fn(json.loads(payload))), ensure_ascii=False)
     except Exception as exc:     # mensagem legível na página
         return json.dumps({"ok": False, "erro": f"{type(exc).__name__}: {exc}"}, ensure_ascii=False)

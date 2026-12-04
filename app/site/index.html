@@ -37,7 +37,7 @@ nav a:focus-visible{outline:3px solid #fff;outline-offset:-3px}
   <div class="top"><h1>Calculadora estrutural</h1><div id="engine" role="status">Preparando o motor de cálculo…</div></div>
   <nav aria-label="Elementos">
     <a href="#viga" data-t="viga">Viga contínua</a><a href="#pilar" data-t="pilar">Pilar</a>
-    <a href="#laje" data-t="laje">Laje</a><a href="#puncao" data-t="puncao">Punção</a><a href="#sapata" data-t="sapata">Sapata</a><a href="#bloco" data-t="bloco">Bloco</a><a href="#divisa" data-t="divisa">Divisa</a><a href="#associada" data-t="associada">Associada</a><a href="#estaca" data-t="estaca">Estaca</a><a href="#recalque" data-t="recalque">Recalque</a><a href="#vento" data-t="vento">Vento e γz</a><a href="#muro" data-t="muro">Muro de arrimo</a><a href="#escada" data-t="escada">Escada</a><a href="#reservatorio" data-t="reservatorio">Reservatório</a><a href="#sobre" data-t="sobre">Sobre</a>
+    <a href="#laje" data-t="laje">Laje</a><a href="#puncao" data-t="puncao">Punção</a><a href="#sapata" data-t="sapata">Sapata</a><a href="#bloco" data-t="bloco">Bloco</a><a href="#divisa" data-t="divisa">Divisa</a><a href="#associada" data-t="associada">Associada</a><a href="#estaca" data-t="estaca">Estaca</a><a href="#recalque" data-t="recalque">Recalque</a><a href="#vento" data-t="vento">Vento e γz</a><a href="#muro" data-t="muro">Muro de arrimo</a><a href="#consolo" data-t="consolo">Consolo e dente</a><a href="#vigaparede" data-t="vigaparede">Viga-parede</a><a href="#escada" data-t="escada">Escada</a><a href="#reservatorio" data-t="reservatorio">Reservatório</a><a href="#sobre" data-t="sobre">Sobre</a>
   </nav>
 </header>
 
@@ -430,10 +430,49 @@ details summary{cursor:pointer;font-weight:600;font-size:17px;min-height:32px}
   </div>
 </section>
 
+<section class="band" id="t-consolo" hidden>
+  <div class="grid">
+    <form data-calc="consolo">
+      <h2>Consolo curto e dente Gerber</h2>
+      <label class="f"><span>Elemento</span><select name="tipo"><option value="consolo">Consolo curto (no pilar)</option><option value="dente">Dente Gerber (na ponta da viga)</option></select></label>
+      <div class="row2"><label class="f"><span>Fd — carga de cálculo (kN)</span><input name="Fd" value="500" inputmode="decimal"></label>
+      <label class="f"><span>Hd — horizontal (kN; vazio = 0,2·Fd)</span><input name="Hd" value="" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>a — carga até a face (cm)</span><input name="a" value="30" inputmode="decimal"></label>
+      <label class="f"><span>Largura b (cm)</span><input name="b" value="40" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Altura h na face (cm)</span><input name="h" value="60" inputmode="decimal"></label>
+      <label class="f"><span>Altura útil d (cm)</span><input name="d" value="55" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Placa de apoio — comprimento (cm)</span><input name="c_apoio" value="15" inputmode="decimal"></label>
+      <label class="f"><span>Pilar — dimensão na direção de a (cm)</span><input name="larg_pilar" value="40" inputmode="decimal"></label></div>
+      <label class="f"><span>fck (MPa)</span><input name="fck" value="30" inputmode="decimal"></label>
+      <button type="submit">Calcular</button>
+      <p class="hint">Bielas e tirantes para 0,5 ≤ a/d ≤ 1,0. No dente, h e d são do próprio dente.</p>
+    </form>
+    <div class="res" id="r-consolo"><div class="empty">O modelo de bielas e tirantes, o tirante, a costura e as tensões aparecem aqui.</div></div>
+  </div>
+</section>
+
+<section class="band" id="t-vigaparede" hidden>
+  <div class="grid">
+    <form data-calc="vigaparede">
+      <h2>Viga-parede biapoiada</h2>
+      <div class="row2"><label class="f"><span>Vão teórico l (m)</span><input name="l" value="5" inputmode="decimal"></label>
+      <label class="f"><span>Altura h (m)</span><input name="h" value="4" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Espessura b (cm)</span><input name="b" value="20" inputmode="decimal"></label>
+      <label class="f"><span>Apoio — comprimento (cm)</span><input name="c_apoio" value="30" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Carga de cálculo no topo (kN/m)</span><input name="p" value="200" inputmode="decimal"></label>
+      <label class="f"><span>Carga pendurada na base (kN/m)</span><input name="p_inf" value="0" inputmode="decimal"></label></div>
+      <label class="f"><span>fck (MPa)</span><input name="fck" value="30" inputmode="decimal"></label>
+      <button type="submit">Calcular viga-parede</button>
+      <p class="hint">Cargas já majoradas. Na 1ª vez baixa ~30 MB (SciPy) para conferir o braço por elementos finitos.</p>
+    </form>
+    <div class="res" id="r-vigaparede"><div class="empty">O tirante, a malha de alma e as tensões nos apoios aparecem aqui.</div></div>
+  </div>
+</section>
+
 <section class="band" id="t-sobre" hidden>
   <div style="max-width:70ch;display:grid;gap:12px">
     <h2>Sobre esta calculadora</h2>
-    <p>Os cálculos usam o motor <b>verto_struct</b> (repositório schiozer/verto.ai), o mesmo validado por 159 testes automáticos contra soluções clássicas e outros programas. Ele roda dentro do seu navegador: nada é enviado para fora.</p>
+    <p>Os cálculos usam o motor <b>verto_struct</b> (repositório schiozer/verto.ai), o mesmo validado por 166 testes automáticos contra soluções clássicas e outros programas. Ele roda dentro do seu navegador: nada é enviado para fora.</p>
     <p>Normas de referência: ABNT NBR 6118:2023 + Emenda 1:2026 e, nas fundações, NBR 6122:2022 (com Blévot, CEB-70, Schmertmann e Teixeira & Godoy); no vento, NBR 6123:2023, com os métodos de Blévot, Aoki-Velloso e Décourt-Quaresma. Alguns itens aguardam conferência no texto oficial (cortante modelo I, flecha, tabela 11.1, punção de borda/canto, tabela 19.1) — ver REVISAO_NORMATIVA.md no repositório.</p>
     <p><b>Os resultados são estudo preliminar / pré-dimensionamento</b> e não substituem o projeto assinado por engenheiro habilitado, com ART.</p>
   </div>
@@ -470,7 +509,7 @@ self.onmessage = async (e) => {
       py.runPython("import sys; sys.path.insert(0, '/home/pyodide/py'); import verto_app");
       self.postMessage({type: "ready"});
     } else if (m.type === "run") {
-      if ((m.nome === "laje" || m.nome === "reservatorio") && !scipy) {
+      if ((m.nome === "laje" || m.nome === "reservatorio" || m.nome === "vigaparede") && !scipy) {
         self.postMessage({type: "progress", msg: "Baixando SciPy para o cálculo por elementos finitos (só na 1ª vez)…"});
         await py.loadPackage(["scipy"]);
         scipy = true;
@@ -510,7 +549,7 @@ function calc(nome, payload) {
 }
 
 /* ---------------- abas ---------------- */
-const TABS = ["viga", "pilar", "laje", "puncao", "sapata", "bloco", "divisa", "associada", "estaca", "recalque", "vento", "muro", "escada", "reservatorio", "sobre"];
+const TABS = ["viga", "pilar", "laje", "puncao", "sapata", "bloco", "divisa", "associada", "estaca", "recalque", "vento", "muro", "consolo", "vigaparede", "escada", "reservatorio", "sobre"];
 function route() {
   const t = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "viga";
   TABS.forEach(x => { $("#t-" + x).hidden = x !== t; });
@@ -527,11 +566,11 @@ document.querySelectorAll("form[data-calc]").forEach(f => {
 });
 
 /* ---------------- montagem dos dados ---------------- */
-const CM = ["bw", "h", "cobrimento", "b", "c1", "c2", "d", "ap", "bp", "phi_e", "e", "D", "pb", "ph", "vb", "vh", "espelho", "piso", "hp", "hf", "ht", "p1x", "p1y", "p2x", "p2y", "folga", "t_topo", "t_base"];
+const CM = ["bw", "h", "cobrimento", "b", "c1", "c2", "d", "ap", "bp", "phi_e", "e", "D", "pb", "ph", "vb", "vh", "espelho", "piso", "hp", "hf", "ht", "p1x", "p1y", "p2x", "p2y", "folga", "t_topo", "t_base", "c_apoio", "larg_pilar"];
 function payload(f) {
   const k = f.dataset.calc, raw = Object.fromEntries(new FormData(f).entries()), p = {};
   for (const [n, v] of Object.entries(raw)) {
-    if (["extremos", "uso", "metodo", "b0", "b1", "b2", "b3", "tipo", "perfil", "tampa"].includes(n)) { p[n] = v; continue; }
+    if (["extremos", "uso", "metodo", "b0", "b1", "b2", "b3", "tipo", "perfil", "tampa", "Hd"].includes(n)) { p[n] = v; continue; }
     if (n === "vaos") { p.vaos = v.split(/[;\s]+/).filter(Boolean).map(num); continue; }
     let x = num(v);
     if (!isFinite(x)) throw new Error("Valor inválido em “" + n + "”.");
@@ -553,7 +592,7 @@ function memoHTML(r) {
   s.passos.map(q => `<tr><td>${esc(q[0])}</td><td><code>${esc(q[1])}</code></td><td class="n">${typeof q[2] === "number" ? esc(fmt(q[2], 4)) : esc(q[2] ?? "")} ${esc(q[3])}</td><td>${esc(q[4])}</td></tr>`).join("")}</tbody></table></div>`).join("");
 }
 function memoDoc(k, r) {
-  const t = {viga: "Viga contínua", pilar: "Pilar", laje: "Laje maciça", puncao: "Punção", sapata: "Sapata isolada", bloco: "Bloco sobre estacas", estaca: "Capacidade de carga de estaca", vento: "Vento e estabilidade global", escada: "Escada", muro: "Muro de arrimo de flexão", divisa: "Sapata de divisa com viga alavanca", associada: "Sapata associada", recalque: "Recalque de sapata", reservatorio: "Reservatório retangular"}[k];
+  const t = {viga: "Viga contínua", pilar: "Pilar", laje: "Laje maciça", puncao: "Punção", sapata: "Sapata isolada", bloco: "Bloco sobre estacas", estaca: "Capacidade de carga de estaca", vento: "Vento e estabilidade global", escada: "Escada", muro: "Muro de arrimo de flexão", consolo: "Consolo curto / dente Gerber", vigaparede: "Viga-parede", divisa: "Sapata de divisa com viga alavanca", associada: "Sapata associada", recalque: "Recalque de sapata", reservatorio: "Reservatório retangular"}[k];
   const hoje = new Date().toLocaleDateString("pt-BR");
   return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Memorial — ${esc(t)}</title>
 <style>body{font:12pt/1.45 Arial,sans-serif;margin:2cm;color:#000}h1{font-size:18pt;margin:0}h4{font-size:12pt;margin:14pt 0 4pt}
@@ -812,7 +851,45 @@ function drawMuro(s, W, H, r) {
   s.innerHTML = o;
 }
 
+function drawBT(s, W, H, nos, barras, rect, legenda) {
+  const ink = css("--ink"), mut = css("--mut"), acc = css("--blue"), bad = css("--bad");
+  const xs = rect.map(p => p[0]), ys = rect.map(p => p[1]);
+  const x0 = Math.min(...xs) - 0.1, x1 = Math.max(...xs) + 0.1, y0 = Math.min(...ys) - 0.1, y1 = Math.max(...ys) + 0.1;
+  const sc = Math.min((W - 40) / (x1 - x0), (H - 50) / (y1 - y0)), X = x => 20 + (x - x0) * sc + ((W - 40) - (x1 - x0) * sc) / 2, Y = y => H - 34 - (y - y0) * sc;
+  let o = `<polygon points="${rect.map(p => X(p[0]) + "," + Y(p[1])).join(" ")}" fill="${mut}" fill-opacity=".12" stroke="${ink}" stroke-width="1.5"/>`;
+  barras.forEach(b => { const p = nos[b[0]], q = nos[b[1]]; o += `<line x1="${X(p[0])}" y1="${Y(p[1])}" x2="${X(q[0])}" y2="${Y(q[1])}" stroke="${b[2] === "t" ? bad : acc}" stroke-width="${b[2] === "t" ? 4 : 6}" ${b[2] === "t" ? "" : 'stroke-dasharray="10 5"'} stroke-linecap="round"/>`; });
+  Object.values(nos).forEach(p => { o += `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="5" fill="${ink}"/>`; });
+  o += `<text x="${W / 2}" y="${H - 8}" text-anchor="middle" font-size="13" fill="${mut}">${legenda}</text>`;
+  s.innerHTML = o;
+}
+
 const RENDER = {
+  consolo(r, el) {
+    const nome = r.tipo_el === "dente" ? "Dente Gerber" : "Consolo";
+    el.innerHTML = verdict(r.ok, `${nome} ${esc(r.classe)} (a/d = ${fmt(r.a_d, 2)})`) +
+      `<div class="kpis">${kpi("Tirante (" + fmt(r.T, 0) + " kN)", esc(r.barras) + " (" + fmt(r.As) + " cm²)")}${kpi("Costura (≥ 40 %)", esc(r.costura))}
+       ${r.tipo_el === "dente" ? kpi("Suspensão (Fd/fyd)", esc(r.suspensao)) : ""}${kpi("θ da biela", fmt(r.theta, 1) + "°")}
+       ${kpi("σ biela / limite", fmt(r.s_biela, 1) + " / " + fmt(r.fcd3, 1) + " MPa")}${kpi("σ sob o apoio / limite", fmt(r.s_apoio, 1) + " / " + fmt(r.fcd3, 1) + " MPa")}</div>
+      <div class="fig"><svg role="img" aria-label="Modelo de bielas e tirantes"></svg></div>
+      ${avisosHTML(r.avisos)}${memoBlock("consolo", r)}`;
+    const g = r.geo, zt = g.d - r.z;
+    const nos = {A: [g.a, g.d], D: [0, g.d], B: [0, g.d - r.z]};
+    const rect = [[-0.25, -0.2], [0, -0.2], [0, g.d - g.h + (g.h - g.d)], [0, 0], [g.a + g.c / 2 + 0.05, g.h - g.h * 0.55], [g.a + g.c / 2 + 0.05, g.h], [-0.25, g.h]];
+    figure(el.querySelector(".fig"), (s, W, H) => drawBT(s, W, H, nos, [["A", "D", "t"], ["A", "B", "c"]],
+      [[-0.25, -0.15], [0, -0.15], [0, 0], [g.a + g.c, g.h * 0.45], [g.a + g.c, g.h], [-0.25, g.h]], "vermelho = tirante · azul tracejado = biela comprimida"));
+  },
+  vigaparede(r, el) {
+    el.innerHTML = verdict(r.ok, `${esc(r.tipo)} (l/h = ${fmt(r.l_h, 2)})`) +
+      `<div class="kpis">${kpi("Tirante (" + fmt(r.T, 0) + " kN)", esc(r.barras) + " (" + fmt(r.As) + " cm²)")}${kpi("Faixa do tirante", "até " + fmt(r.faixa * 100, 0) + " cm da base")}
+       ${kpi("Braço z (Leonhardt / MEF)", fmt(r.z, 2) + " / " + fmt(r.z_mef, 2) + " m")}${kpi("Malha de alma (cada face)", esc(r.malha))}
+       ${kpi("σ biela / limite", fmt(r.s_biela, 1) + " / " + fmt(r.fcd3, 1) + " MPa")}${kpi("σ sobre o apoio / limite", fmt(r.s_apoio, 1) + " / " + fmt(r.fcd3, 1) + " MPa")}</div>
+      <div class="fig"><svg role="img" aria-label="Viga-parede com bielas e tirante"></svg></div>
+      ${avisosHTML(r.avisos)}${memoBlock("vigaparede", r)}`;
+    const g = r.geo, yt = r.faixa / 2, yc = yt + r.z;
+    const nos = {E: [g.c / 2, yt], D: [g.l - g.c / 2, yt], C1: [g.l / 4, yc], C2: [3 * g.l / 4, yc]};
+    figure(el.querySelector(".fig"), (s, W, H) => drawBT(s, W, H, nos, [["E", "D", "t"], ["E", "C1", "c"], ["D", "C2", "c"], ["C1", "C2", "c"]],
+      [[0, 0], [g.l, 0], [g.l, g.h], [0, g.h]], "vermelho = tirante na base · azul tracejado = bielas"));
+  },
   muro(r, el) {
     el.innerHTML = verdict(r.ok, r.ok ? "estabilidade e estrutura" : (!r.ok_geo ? "estabilidade externa não atende" : "estrutura não atende")) +
       `<div class="kpis">${kpi("FS tombamento (mín. 2,0)", fmt(r.FS_t, 2))}${kpi("FS deslizamento (mín. 1,5)", fmt(r.FS_d, 2))}

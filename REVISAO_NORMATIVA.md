@@ -105,3 +105,16 @@ he da torção (17.5.1.4.1, Em.1:2026); χ da compressão inalterado na NBR 8800
 | 9.4 | Empuxo passivo na frente | 50 % de ½·Kp·γ·h² (entrada; 0 se puder ser escavado) | `muro_flexao` |
 | 9.5 | Tensões na base | σméd ≤ σadm; σmáx ≤ 1,3·σadm; resultante no núcleo central | `muro_flexao` |
 | 9.6 | Coeficiente de majoração do empuxo | γf = 1,4 (NBR 8681) | `retaining.py` |
+
+## 10. Bielas e tirantes: consolo, dente Gerber, viga-parede (NBR 6118:2023 seção 22; NBR 9062:2017)
+
+| # | Item | Valor adotado | Onde |
+|---|------|---------------|------|
+| 10.1 | Tensões limite em bielas e nós | fcd1 = 0,85·αv2·fcd; fcd2 = 0,60·αv2·fcd; fcd3 = 0,72·αv2·fcd | `limites_bielas` |
+| 10.2 | Inclinação das bielas | 0,57 ≤ tan θ ≤ 2 | `consolo` |
+| 10.3 | Força horizontal no consolo | Hd = 0,2·Fd quando não informada | `consolo` |
+| 10.4 | Armadura de costura | ≥ 40 % do tirante, em 2/3 de d, s ≤ 10 cm e ≤ a | `consolo` |
+| 10.5 | Suspensão do dente Gerber | Fd/fyd | `dente_gerber` |
+| 10.6 | Definição de viga-parede biapoiada | l/h < 2 | `viga_parede` |
+| 10.7 | Braço z e faixa do tirante | Leonhardt & Mönnig (CEB-FIP 1978) | `viga_parede` |
+| 10.8 | Malha mínima de alma | 0,075 %·b por face e direção | `viga_parede` |
