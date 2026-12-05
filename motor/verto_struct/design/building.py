@@ -1,0 +1,276 @@
+"""Edifício 3D de concreto armado em malha regular — análise global (pórtico espacial do motor).
+
+Modelo:
+  - pilares em todos os cruzamentos da malha (engastados na fundação), vigas em todas as linhas da malha;
+  - lajes como diafragma: diagonais de treliça no plano de cada painel (rigidez axial da laje, E·t·1 m) — tornam o
+    pavimento praticamente indeformável no plano sem impedir a flexão das vigas;
+  - cargas das lajes para as vigas pelas áreas de influência a 45° (triângulos nos lados menores, trapézios nos
+    maiores), aplicadas como carga uniforme equivalente (mesma resultante) — adequado para a análise global;
+  - casos: G (peso próprio, revestimento, paredes), Q, vento X e Y com excentricidade ±0,075·dimensão (NBR 6123:2023),
+    desaprumo global X e Y (NBR 6118:2023, 11.3.3.4.1). Combinações por superposição linear.
+Estabilidade: γz por direção com rigidez reduzida (pilares 0,8·Eci·Ic, vigas 0,4·Eci·Ic — 15.7.3).
+Serviço: deslocamento no topo ψ1·W ≤ H/1700 e entre pavimentos ≤ h/850 (13.3 — CONFERIR).
+"""
+from __future__ import annotations
+
+import math
+
+import numpy as np
+
+from ..frame3d import Model3D, Section3D, solve3d
+from ..model import Material
+from .combos import PSI
+from .materials import Concrete, Step
+from .wind import forcas_vento
+
+GAMMA_C = 25.0
+MAX_NOS = 400
+
+
+def _cargas_laje(lx: float, ly: float, w: float) -> dict:
+    """Carga uniforme equivalente (kN/m) que um painel lx × ly com carga w (kN/m²) passa a cada lado (45°)."""
+    s = min(lx, ly)
+    A_tri = s * s / 4
+    A_trap = (lx * ly - 2 * A_tri) / 2
+    if lx <= ly:     # lados de comprimento lx (paralelos a x) são os menores → triângulo
+        return {"x": w * A_tri / lx, "y": w * A_trap / ly}
+    return {"x": w * A_trap / lx, "y": w * A_tri / ly}
+
+
+def edificio(vaos_x: list, vaos_y: list, n_pav: int, pe_direito: float, pilar: tuple, viga: tuple, t_laje: float,
+             c: Concrete, g_rev: float = 1.0, q: float = 2.0, parede: float = 0.0, V0: float = 40.0, Ca_x: float = 1.2,
+             Ca_y: float = 1.2, categoria: int = 4, grupo_s3: int = 2, uso: str = "residencial",
+             excentricidade: float = 0.075) -> dict:
+    """Análise global. vaos em m; pilar = (bx, by) m; viga = (bw, h) m; cargas em kN/m² e kN/m (parede em todas as vigas)."""
+    xs = np.concatenate([[0.0], np.cumsum(vaos_x)])
+    ys = np.concatenate([[0.0], np.cumsum(vaos_y)])
+    nx, ny = len(xs), len(ys)
+    if nx * ny * (n_pav + 1) > MAX_NOS:
+        raise ValueError(f"Modelo grande demais para o navegador ({nx * ny * (n_pav + 1)} nós; máx. {MAX_NOS}).")
+    Lx, Ly, Htot = float(xs[-1]), float(ys[-1]), n_pav * pe_direito
+    Eci, Ecs = c.Eci_MPa * 1e3, c.Ecs_MPa * 1e3
+    bx, by = pilar
+    bw, hv = viga
+    psi = PSI[uso]
+
+    # ---------------------------------------------------------------- vento por pavimento (prédio inteiro)
+    zs = [pe_direito * (k + 1) for k in range(n_pav)]
+    wx = forcas_vento(V0, zs, Ly, Ca_x, categoria, 1.0, grupo_s3, Lx)        # vento em X atinge a fachada de largura Ly
+    wy = forcas_vento(V0, zs, Lx, Ca_y, categoria, 1.0, grupo_s3, Ly)
+    Fx = [p["F"] for p in wx["pavimentos"]]
+    Fy = [p["F"] for p in wy["pavimentos"]]
+
+    # ---------------------------------------------------------------- pesos por pavimento (para desaprumo e γz)
+    area = Lx * Ly
+    comp_vigas = ny * Lx + nx * Ly
+    P_G = area * (GAMMA_C * t_laje + g_rev) + comp_vigas * (GAMMA_C * bw * (hv - t_laje) + parede) \
+        + nx * ny * GAMMA_C * bx * by * pe_direito
+    P_Q = area * q
+    # desaprumo (11.3.3.4.1): θ1 = 1/(100√H) entre 1/300 (mín.) e 1/200; θa = θ1·√((1 + 1/n)/2), n = prumadas
+    th1 = min(max(1 / (100 * math.sqrt(Htot)), 1 / 300), 1 / 200)
+    n_prum = nx * ny
+    tha = th1 * math.sqrt((1 + 1 / n_prum) / 2)
+    Fd_des = [tha * (P_G + P_Q)] * n_pav
+
+    def montar(fator_pilar=1.0, fator_viga=1.0, E=Ecs):
+        m = Model3D("edifício")
+        mp, mv = Material("pilar", E * fator_pilar), Material("viga", E * fator_viga)
+        md = Material("laje (diafragma)", Ecs)
+        sp = Section3D.rectangle(by, bx)          # h local y (= global x) = bx; b local z (= global y) = by
+        sv = Section3D.rectangle(bw, hv)
+        Ad = t_laje * 1.0
+        sd = Section3D("diafragma", Ad, 1e-8, 1e-8, 1e-8)
+        for k in range(n_pav + 1):
+            for i, x in enumerate(xs):
+                for j, y in enumerate(ys):
+                    m.node(f"N{k}_{i}_{j}", float(x), float(y), k * pe_direito)
+        for i in range(nx):
+            for j in range(ny):
+                m.fixed(f"N0_{i}_{j}")
+        for k in range(1, n_pav + 1):
+            for i in range(nx):
+                for j in range(ny):
+                    m.element(f"P{k}_{i}_{j}", f"N{k-1}_{i}_{j}", f"N{k}_{i}_{j}", mp, sp)
+            for j in range(ny):
+                for i in range(nx - 1):
+                    m.element(f"VX{k}_{i}_{j}", f"N{k}_{i}_{j}", f"N{k}_{i+1}_{j}", mv, sv)
+            for i in range(nx):
+                for j in range(ny - 1):
+                    m.element(f"VY{k}_{i}_{j}", f"N{k}_{i}_{j}", f"N{k}_{i}_{j+1}", mv, sv)
+            for i in range(nx - 1):
+                for j in range(ny - 1):
+                    m.element(f"D{k}_{i}_{j}a", f"N{k}_{i}_{j}", f"N{k}_{i+1}_{j+1}", md, sd, kind="truss")
+                    m.element(f"D{k}_{i}_{j}b", f"N{k}_{i+1}_{j}", f"N{k}_{i}_{j+1}", md, sd, kind="truss")
+        # ---- cargas verticais
+        wG = GAMMA_C * t_laje + g_rev
+        for k in range(1, n_pav + 1):
+            qx = {(i, j): [0.0, 0.0] for i in range(nx - 1) for j in range(ny)}    # (G, Q) por viga X
+            qy = {(i, j): [0.0, 0.0] for i in range(nx) for j in range(ny - 1)}
+            for i in range(nx - 1):
+                for j in range(ny - 1):
+                    lx, ly = vaos_x[i], vaos_y[j]
+                    for t, w in ((0, wG), (1, q)):
+                        r = _cargas_laje(lx, ly, w)
+                        qx[(i, j)][t] += r["x"]; qx[(i, j + 1)][t] += r["x"]
+                        qy[(i, j)][t] += r["y"]; qy[(i + 1, j)][t] += r["y"]
+            pp_v = GAMMA_C * bw * (hv - t_laje) + parede
+            for (i, j), (g_, q_) in qx.items():
+                m.load_element(f"VX{k}_{i}_{j}", qz=-(g_ + pp_v), system="global", case="G")
+                if q_:
+                    m.load_element(f"VX{k}_{i}_{j}", qz=-q_, system="global", case="Q")
+            for (i, j), (g_, q_) in qy.items():
+                m.load_element(f"VY{k}_{i}_{j}", qz=-(g_ + pp_v), system="global", case="G")
+                if q_:
+                    m.load_element(f"VY{k}_{i}_{j}", qz=-q_, system="global", case="Q")
+            for i in range(nx):
+                for j in range(ny):
+                    m.load_element(f"P{k}_{i}_{j}", qz=-GAMMA_C * bx * by, system="global", case="G")
+        # ---- horizontais: força do pavimento distribuída nos nós + binário da excentricidade
+        nos = [(i, j) for i in range(nx) for j in range(ny)]
+        yc, xc = Ly / 2, Lx / 2
+        sy2 = sum((ys[j] - yc) ** 2 for i, j in nos)
+        sx2 = sum((xs[i] - xc) ** 2 for i, j in nos)
+        for k in range(1, n_pav + 1):
+            for sgn, suf in ((1, "a"), (-1, "b")):
+                Mt_x = sgn * excentricidade * Ly * Fx[k - 1]
+                Mt_y = sgn * excentricidade * Lx * Fy[k - 1]
+                for i, j in nos:
+                    fx = Fx[k - 1] / len(nos) + (Mt_x * (ys[j] - yc) / sy2 if sy2 else 0.0)
+                    fy = Fy[k - 1] / len(nos) + (Mt_y * (xs[i] - xc) / sx2 if sx2 else 0.0)
+                    m.load_node(f"N{k}_{i}_{j}", Fx=fx, case="WX" + suf)
+                    m.load_node(f"N{k}_{i}_{j}", Fy=fy, case="WY" + suf)
+            for i, j in nos:
+                m.load_node(f"N{k}_{i}_{j}", Fx=Fd_des[k - 1] / len(nos), case="DX")
+                m.load_node(f"N{k}_{i}_{j}", Fy=Fd_des[k - 1] / len(nos), case="DY")
+        return m
+
+    # ---------------------------------------------------------------- análise elástica (Ecs) por caso
+    m = montar()
+    casos = ["G", "Q", "WXa", "WXb", "WYa", "WYb", "DX", "DY"]
+    R = {cs: solve3d(m, case=cs) for cs in casos}
+    nos_xy = [(i, j) for i in range(nx) for j in range(ny)]
+
+    def desl(res, k, comp):
+        return float(np.mean([res.displacement(f"N{k}_{i}_{j}")[comp] for i, j in nos_xy]))
+
+    def desl_max(res, k, comp):
+        return float(np.max([abs(res.displacement(f"N{k}_{i}_{j}")[comp]) for i, j in nos_xy]))
+
+    # vento × desaprumo (11.3.3.4.1): momentos de tombamento na base
+    MW = {"X": sum(F * z for F, z in zip(Fx, zs)), "Y": sum(F * z for F, z in zip(Fy, zs))}
+    MD = sum(F * z for F, z in zip(Fd_des, zs))
+    regra = {}
+    for d_ in ("X", "Y"):
+        if 0.3 * MW[d_] > MD:
+            regra[d_] = ("vento", {"W": 1.0, "D": 0.0})
+        elif MW[d_] < 0.3 * MD:
+            regra[d_] = ("desaprumo", {"W": 0.0, "D": 1.0})
+        else:
+            regra[d_] = ("vento + desaprumo", {"W": 1.0, "D": 1.0})
+
+    # ---------------------------------------------------------------- γz (rigidez reduzida)
+    mr = montar(0.8, 0.4, Eci)
+    psi0 = psi[0]
+    gz = {}
+    for d_, comp, Fh in (("X", 0, Fx), ("Y", 1, Fy)):
+        fW, fD = regra[d_][1]["W"], regra[d_][1]["D"]
+        fac = {"G": 1.4, "Q": 1.4 * psi0, f"W{d_}a": 1.4 * fW, f"D{d_}": 1.4 * fD}
+        rr = solve3d(mr, factors=fac)
+        dlt = [desl(rr, k, comp) for k in range(1, n_pav + 1)]
+        Pd = 1.4 * (P_G + psi0 * P_Q)
+        dM = sum(Pd * abs(v) for v in dlt)
+        M1 = sum(1.4 * (fW * F + fD * Fd) * z for F, Fd, z in zip(Fh, Fd_des, zs))
+        gz[d_] = 1 / (1 - dM / M1) if dM < M1 else math.inf
+    amp = {d_: (0.95 * gz[d_] if gz[d_] > 1.1 else 1.0) for d_ in gz}
+
+    # ---------------------------------------------------------------- combinações (superposição)
+    def H(d_, e):          # caso horizontal composto para a direção, com amplificação de 2ª ordem
+        fW, fD = regra[d_][1]["W"], regra[d_][1]["D"]
+        return {f"W{d_}{e}": fW * amp[d_], f"D{d_}": fD * amp[d_]}
+
+    combos = {"ELU 1,4(G+Q)": {"G": 1.4, "Q": 1.4}}
+    for d_ in ("X", "Y"):
+        for e in ("a", "b"):
+            for sg in (1, -1):
+                h = {k: 1.4 * v * sg for k, v in H(d_, e).items()}
+                h06 = {k: 1.4 * 0.6 * v * sg for k, v in H(d_, e).items()}
+                s = "+" if sg > 0 else "−"
+                combos[f"ELU Q princ. {s}{d_}{e}"] = {"G": 1.4, "Q": 1.4, **h06}
+                combos[f"ELU W princ. {s}{d_}{e}"] = {"G": 1.4, "Q": 1.4 * psi0, **h}
+                combos[f"ELU W princ. G fav. {s}{d_}{e}"] = {"G": 1.0, **h}
+
+    def comb_reac(no, fac):
+        return sum(f * R[cs].reaction(no) for cs, f in fac.items() if f)
+
+    pilares = []
+    for i, j in nos_xy:
+        no = f"N0_{i}_{j}"
+        el = f"P1_{i}_{j}"
+        Nk_G = float(R["G"].reaction(no)[2]); Nk_Q = float(R["Q"].reaction(no)[2])
+        Nd = [float(comb_reac(no, f)[2]) for f in combos.values()]
+        Mbase = [comb_reac(no, f)[3:5] for f in combos.values()]
+        iN = int(np.argmax(Nd))
+        mxs = [float(abs(mb[0])) for mb in Mbase]
+        mys = [float(abs(mb[1])) for mb in Mbase]
+        # cargas características para fundação: G, Q e o maior acréscimo/alívio pelo vento
+        dW = max(abs(float(R[cs].reaction(no)[2])) for cs in ("WXa", "WXb", "WYa", "WYb"))
+        Mk_W = max(float(np.hypot(*R[cs].reaction(no)[3:5])) for cs in ("WXa", "WXb", "WYa", "WYb"))
+        pilares.append({"id": f"P{i + 1}.{j + 1}", "i": i, "j": j, "x": float(xs[i]), "y": float(ys[j]),
+                        "Nk_G": Nk_G, "Nk_Q": Nk_Q, "Nk_W": dW, "Mk_W": Mk_W,
+                        "Nd_max": max(Nd), "Nd_min": min(Nd), "combo_Nmax": list(combos)[iN],
+                        "Mxd_base": max(mxs), "Myd_base": max(mys)})
+
+    # vigas: envoltória ELU do momento (1º e último pavimento ilustram o padrão)
+    def env_vigas(k):
+        out = []
+        for eid in [e for e in m.elements if e.startswith(f"VX{k}_") or e.startswith(f"VY{k}_")]:
+            L = R["G"].elements[eid].L
+            xsv = np.linspace(0, L, 11)
+            Ms = []
+            for fac in combos.values():
+                Mc = sum(f * np.asarray(R[cs].elements[eid].Mz(xsv)) for cs, f in fac.items() if f)
+                Ms.append(Mc)
+            Ms = np.array(Ms)
+            out.append({"id": eid, "L": L, "Md_pos": float(max(Ms[:, 3:8].max(), 0)), "Md_neg": float(min(Ms[:, [0, -1]].min(), 0))})
+        return out
+
+    vigas_1 = env_vigas(1)
+    # deslocamentos em serviço: frequente (ψ1 do vento = 0,3)
+    psi1W = PSI["vento"][1]
+    topo = {}
+    entre = {}
+    for d_, comp in (("X", 0), ("Y", 1)):
+        perfis = []
+        for e in ("a", "b"):
+            perfis.append([desl_max(R[f"W{d_}{e}"], k, comp) for k in range(n_pav + 1)])
+        p = np.max(np.array(perfis), axis=0)
+        topo[d_] = psi1W * p[-1]
+        entre[d_] = psi1W * float(np.max(np.diff(p)))
+    lim_topo, lim_entre = Htot / 1700, pe_direito / 850
+    perfil = {d_: [psi1W * desl(R[f"W{d_}a"], k, comp) for k in range(n_pav + 1)] for d_, comp in (("X", 0), ("Y", 1))}
+
+    # verificação de equilíbrio global (controle)
+    def soma_reac(res, comp):
+        return float(sum(res.reaction(f"N0_{i}_{j}")[comp] for i, j in nos_xy))
+    ctrl = {"G": soma_reac(R["G"], 2) - (n_pav * P_G), "WX": soma_reac(R["WXa"], 0) + sum(Fx),
+            "WY": soma_reac(R["WYa"], 1) + sum(Fy)}
+
+    passos = [Step("Malha", f"{nx} × {ny} pilares; {n_pav} pavimentos", Lx, f"× {Ly:.2f} m; H = {Htot:.2f} m", ""),
+              Step("Peso por pavimento G / Q", "lajes + vigas + paredes + pilares", P_G, f"/ {P_Q:.0f} kN", ""),
+              Step("Vento total X / Y", "NBR 6123 (fachadas Ly e Lx)", sum(Fx), f"/ {sum(Fy):.0f} kN", "NBR 6123:2023"),
+              Step("Excentricidade do vento", f"± {excentricidade:g}·dimensão", excentricidade * Ly, f"m (X) / {excentricidade * Lx:.2f} m (Y)", "NBR 6123 — CONFERIR"),
+              Step("Desaprumo θ1 / θa", "1/(100√H), entre 1/300 e 1/200; θa = θ1·√((1+1/n)/2)", th1, f"/ {tha:.5f} rad", "NBR 6118 11.3.3.4.1"),
+              Step("Momento na base: vento X / Y / desaprumo", "Σ F·z", MW["X"], f"/ {MW['Y']:.0f} / {MD:.0f} kN·m", ""),
+              Step("Ação horizontal adotada X / Y", "regra dos 30 %", 0.0, f"{regra['X'][0]} / {regra['Y'][0]}", "11.3.3.4.1 — CONFERIR"),
+              Step("γz X / Y", "rigidez reduzida (0,8 pilares, 0,4 vigas)", gz["X"], f"/ {gz['Y']:.3f}", "15.5.3"),
+              Step("Majoração das horizontais X / Y", "0,95·γz se γz > 1,1", amp["X"], f"/ {amp['Y']:.3f}", "15.7.2 — CONFERIR"),
+              Step("Desl. topo (frequente) X / Y", "ψ1 = 0,3 do vento", topo["X"] * 1e3, f"/ {topo['Y'] * 1e3:.1f} mm (lim. {lim_topo * 1e3:.1f})", "13.3 — CONFERIR"),
+              Step("Desl. entre pavimentos X / Y", "máximo", entre["X"] * 1e3, f"/ {entre['Y'] * 1e3:.1f} mm (lim. {lim_entre * 1e3:.1f})", "13.3 — CONFERIR"),
+              Step("Controle: ΣRz − ΣG", "equilíbrio vertical", ctrl["G"], "kN", "≈ 0"),
+              Step("Controle: ΣRx + ΣFx", "equilíbrio horizontal", ctrl["WX"], "kN", "≈ 0")]
+    ok = max(gz.values()) <= 1.3 and max(topo.values()) <= lim_topo and max(entre.values()) <= lim_entre
+    return {"ok": bool(ok), "gz": gz, "amp": amp, "regra": {k: v[0] for k, v in regra.items()}, "topo": topo,
+            "entre": entre, "lim_topo": lim_topo, "lim_entre": lim_entre, "pilares": pilares, "vigas_1": vigas_1,
+            "perfil": perfil, "Fx": Fx, "Fy": Fy, "Fdes": Fd_des, "P_G": P_G, "P_Q": P_Q, "controle": ctrl,
+            "xs": xs.tolist(), "ys": ys.tolist(), "n_pav": n_pav, "pe_direito": pe_direito, "combos": list(combos),
+            "passos": passos}

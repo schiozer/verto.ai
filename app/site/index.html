@@ -37,7 +37,7 @@ nav a:focus-visible{outline:3px solid #fff;outline-offset:-3px}
   <div class="top"><h1>Calculadora estrutural</h1><div id="engine" role="status">Preparando o motor de cálculo…</div></div>
   <nav aria-label="Elementos">
     <a href="#viga" data-t="viga">Viga contínua</a><a href="#pilar" data-t="pilar">Pilar</a>
-    <a href="#laje" data-t="laje">Laje</a><a href="#puncao" data-t="puncao">Punção</a><a href="#sapata" data-t="sapata">Sapata</a><a href="#bloco" data-t="bloco">Bloco</a><a href="#divisa" data-t="divisa">Divisa</a><a href="#associada" data-t="associada">Associada</a><a href="#estaca" data-t="estaca">Estaca</a><a href="#recalque" data-t="recalque">Recalque</a><a href="#vento" data-t="vento">Vento e γz</a><a href="#muro" data-t="muro">Muro de arrimo</a><a href="#consolo" data-t="consolo">Consolo e dente</a><a href="#vigaparede" data-t="vigaparede">Viga-parede</a><a href="#escada" data-t="escada">Escada</a><a href="#reservatorio" data-t="reservatorio">Reservatório</a><a href="#sobre" data-t="sobre">Sobre</a>
+    <a href="#laje" data-t="laje">Laje</a><a href="#puncao" data-t="puncao">Punção</a><a href="#sapata" data-t="sapata">Sapata</a><a href="#bloco" data-t="bloco">Bloco</a><a href="#divisa" data-t="divisa">Divisa</a><a href="#associada" data-t="associada">Associada</a><a href="#estaca" data-t="estaca">Estaca</a><a href="#recalque" data-t="recalque">Recalque</a><a href="#edificio" data-t="edificio">Edifício 3D</a><a href="#vento" data-t="vento">Vento e γz</a><a href="#muro" data-t="muro">Muro de arrimo</a><a href="#consolo" data-t="consolo">Consolo e dente</a><a href="#vigaparede" data-t="vigaparede">Viga-parede</a><a href="#escada" data-t="escada">Escada</a><a href="#reservatorio" data-t="reservatorio">Reservatório</a><a href="#sobre" data-t="sobre">Sobre</a>
   </nav>
 </header>
 
@@ -469,10 +469,43 @@ details summary{cursor:pointer;font-weight:600;font-size:17px;min-height:32px}
   </div>
 </section>
 
+<section class="band" id="t-edificio" hidden>
+  <div class="grid">
+    <form data-calc="edificio">
+      <h2>Edifício 3D (análise global)</h2>
+      <h3>Geometria</h3>
+      <div class="row2"><label class="f"><span>Vãos em X (m)</span><input name="vx" value="5; 5; 5" inputmode="decimal"></label>
+      <label class="f"><span>Vãos em Y (m)</span><input name="vy" value="4,5; 4,5" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Nº de pavimentos</span><input name="n_pav" value="8" inputmode="numeric"></label>
+      <label class="f"><span>Pé-direito (m)</span><input name="pe_direito" value="3" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Pilar em X (cm)</span><input name="pbx" value="25" inputmode="decimal"></label>
+      <label class="f"><span>Pilar em Y (cm)</span><input name="pby" value="60" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Viga bw (cm)</span><input name="vb" value="20" inputmode="decimal"></label>
+      <label class="f"><span>Viga h (cm)</span><input name="vh" value="55" inputmode="decimal"></label></div>
+      <h3>Cargas</h3>
+      <div class="row2"><label class="f"><span>Laje — espessura (cm)</span><input name="tl" value="12" inputmode="decimal"></label>
+      <label class="f"><span>Revestimento (kN/m²)</span><input name="g_rev" value="1,5" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Sobrecarga q (kN/m²)</span><input name="q" value="2" inputmode="decimal"></label>
+      <label class="f"><span>Paredes sobre as vigas (kN/m)</span><input name="parede" value="6" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>fck (MPa)</span><input name="fck" value="30" inputmode="decimal"></label>
+      <label class="f"><span>Uso</span><select name="uso"><option value="residencial">Residencial</option><option value="comercial">Comercial</option></select></label></div>
+      <h3>Vento</h3>
+      <div class="row2"><label class="f"><span>V0 (m/s)</span><input name="V0" value="40" inputmode="decimal"></label>
+      <label class="f"><span>Terreno</span><select name="categoria"><option value="2">II — campo aberto</option><option value="3">III — subúrbio</option><option value="4" selected>IV — cidade</option><option value="5">V — centro</option></select></label></div>
+      <div class="row2"><label class="f"><span>Ca vento em X</span><input name="Ca_x" value="1,2" inputmode="decimal"></label>
+      <label class="f"><span>Ca vento em Y</span><input name="Ca_y" value="1,2" inputmode="decimal"></label></div>
+      <input type="hidden" name="grupo" value="2">
+      <button type="submit">Analisar edifício</button>
+      <p class="hint">Pilares em todos os cruzamentos e vigas em todas as linhas. Até 400 nós (ex.: 4 × 3 pilares e 32 pavimentos).</p>
+    </form>
+    <div class="res" id="r-edificio"><div class="empty">γz nas duas direções, deslocamentos, cargas em cada pilar na fundação e vigas mais solicitadas aparecem aqui.</div></div>
+  </div>
+</section>
+
 <section class="band" id="t-sobre" hidden>
   <div style="max-width:70ch;display:grid;gap:12px">
     <h2>Sobre esta calculadora</h2>
-    <p>Os cálculos usam o motor <b>verto_struct</b> (repositório schiozer/verto.ai), o mesmo validado por 166 testes automáticos contra soluções clássicas e outros programas. Ele roda dentro do seu navegador: nada é enviado para fora.</p>
+    <p>Os cálculos usam o motor <b>verto_struct</b> (repositório schiozer/verto.ai), o mesmo validado por 175 testes automáticos contra soluções clássicas e outros programas. Ele roda dentro do seu navegador: nada é enviado para fora.</p>
     <p>Normas de referência: ABNT NBR 6118:2023 + Emenda 1:2026 e, nas fundações, NBR 6122:2022 (com Blévot, CEB-70, Schmertmann e Teixeira & Godoy); no vento, NBR 6123:2023, com os métodos de Blévot, Aoki-Velloso e Décourt-Quaresma. Alguns itens aguardam conferência no texto oficial (cortante modelo I, flecha, tabela 11.1, punção de borda/canto, tabela 19.1) — ver REVISAO_NORMATIVA.md no repositório.</p>
     <p><b>Os resultados são estudo preliminar / pré-dimensionamento</b> e não substituem o projeto assinado por engenheiro habilitado, com ART.</p>
   </div>
@@ -549,7 +582,7 @@ function calc(nome, payload) {
 }
 
 /* ---------------- abas ---------------- */
-const TABS = ["viga", "pilar", "laje", "puncao", "sapata", "bloco", "divisa", "associada", "estaca", "recalque", "vento", "muro", "consolo", "vigaparede", "escada", "reservatorio", "sobre"];
+const TABS = ["viga", "pilar", "laje", "puncao", "sapata", "bloco", "divisa", "associada", "estaca", "recalque", "edificio", "vento", "muro", "consolo", "vigaparede", "escada", "reservatorio", "sobre"];
 function route() {
   const t = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "viga";
   TABS.forEach(x => { $("#t-" + x).hidden = x !== t; });
@@ -566,12 +599,12 @@ document.querySelectorAll("form[data-calc]").forEach(f => {
 });
 
 /* ---------------- montagem dos dados ---------------- */
-const CM = ["bw", "h", "cobrimento", "b", "c1", "c2", "d", "ap", "bp", "phi_e", "e", "D", "pb", "ph", "vb", "vh", "espelho", "piso", "hp", "hf", "ht", "p1x", "p1y", "p2x", "p2y", "folga", "t_topo", "t_base", "c_apoio", "larg_pilar"];
+const CM = ["bw", "h", "cobrimento", "b", "c1", "c2", "d", "ap", "bp", "phi_e", "e", "D", "pb", "ph", "vb", "vh", "espelho", "piso", "hp", "hf", "ht", "p1x", "p1y", "p2x", "p2y", "folga", "t_topo", "t_base", "c_apoio", "larg_pilar", "pbx", "pby", "tl"];
 function payload(f) {
   const k = f.dataset.calc, raw = Object.fromEntries(new FormData(f).entries()), p = {};
   for (const [n, v] of Object.entries(raw)) {
     if (["extremos", "uso", "metodo", "b0", "b1", "b2", "b3", "tipo", "perfil", "tampa", "Hd"].includes(n)) { p[n] = v; continue; }
-    if (n === "vaos") { p.vaos = v.split(/[;\s]+/).filter(Boolean).map(num); continue; }
+    if (n === "vaos" || n === "vx" || n === "vy") { p[n] = v.split(/[;\s]+/).filter(Boolean).map(num); continue; }
     let x = num(v);
     if (!isFinite(x)) throw new Error("Valor inválido em “" + n + "”.");
     if (CM.includes(n) && !(k === "laje" && n === "b")) x /= 100;
@@ -592,7 +625,7 @@ function memoHTML(r) {
   s.passos.map(q => `<tr><td>${esc(q[0])}</td><td><code>${esc(q[1])}</code></td><td class="n">${typeof q[2] === "number" ? esc(fmt(q[2], 4)) : esc(q[2] ?? "")} ${esc(q[3])}</td><td>${esc(q[4])}</td></tr>`).join("")}</tbody></table></div>`).join("");
 }
 function memoDoc(k, r) {
-  const t = {viga: "Viga contínua", pilar: "Pilar", laje: "Laje maciça", puncao: "Punção", sapata: "Sapata isolada", bloco: "Bloco sobre estacas", estaca: "Capacidade de carga de estaca", vento: "Vento e estabilidade global", escada: "Escada", muro: "Muro de arrimo de flexão", consolo: "Consolo curto / dente Gerber", vigaparede: "Viga-parede", divisa: "Sapata de divisa com viga alavanca", associada: "Sapata associada", recalque: "Recalque de sapata", reservatorio: "Reservatório retangular"}[k];
+  const t = {viga: "Viga contínua", pilar: "Pilar", laje: "Laje maciça", puncao: "Punção", sapata: "Sapata isolada", bloco: "Bloco sobre estacas", estaca: "Capacidade de carga de estaca", vento: "Vento e estabilidade global", escada: "Escada", muro: "Muro de arrimo de flexão", consolo: "Consolo curto / dente Gerber", edificio: "Edifício 3D — análise global", vigaparede: "Viga-parede", divisa: "Sapata de divisa com viga alavanca", associada: "Sapata associada", recalque: "Recalque de sapata", reservatorio: "Reservatório retangular"}[k];
   const hoje = new Date().toLocaleDateString("pt-BR");
   return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Memorial — ${esc(t)}</title>
 <style>body{font:12pt/1.45 Arial,sans-serif;margin:2cm;color:#000}h1{font-size:18pt;margin:0}h4{font-size:12pt;margin:14pt 0 4pt}
@@ -600,7 +633,7 @@ table{border-collapse:collapse;width:100%;font-size:10pt}th,td{border:1px solid 
 .cab{border-bottom:2px solid #1240e0;padding-bottom:8pt;margin-bottom:12pt}.nota{font-size:10pt;border:1px solid #c00;padding:6pt;margin:10pt 0}
 .st-ok{color:#0b7a3b}.st-bad{color:#c0262d}</style></head><body>
 <div class="cab"><h1>Memorial de cálculo — ${esc(t)}</h1><p>Obra: ${esc($("#obra").value || "—")} · Engenheiro: ${esc($("#eng").value || "—")} · Data: ${esc(hoje)}<br>
-Norma: ABNT NBR 6118:2023 + Emenda 1:2026${["sapata", "bloco", "estaca", "divisa", "associada", "recalque"].includes(k) ? " · NBR 6122:2022" : k === "vento" ? " · NBR 6123:2023" : ""} · Motor verto_struct</p></div>
+Norma: ABNT NBR 6118:2023 + Emenda 1:2026${["sapata", "bloco", "estaca", "divisa", "associada", "recalque"].includes(k) ? " · NBR 6122:2022" : (k === "vento" || k === "edificio") ? " · NBR 6123:2023" : ""} · Motor verto_struct</p></div>
 <p class="nota"><b>Estudo preliminar / pré-dimensionamento.</b> Não substitui projeto assinado por engenheiro habilitado (ART). Itens marcados CONFERIR aguardam revisão normativa.</p>
 ${r.avisos && r.avisos.length ? "<ul>" + r.avisos.map(a => "<li>" + esc(a) + "</li>").join("") + "</ul>" : ""}
 ${memoHTML(r)}</body></html>`;
@@ -609,14 +642,19 @@ function memoText(r) {
   return (r.memorial || []).map(s => s.titulo + (s.status ? " — atende" : " — NÃO ATENDE") + "\n" +
     s.passos.map(q => `  ${q[0]}: ${q[1]} = ${typeof q[2] === "number" ? fmt(q[2], 4) : (q[2] ?? "")} ${q[3]} (${q[4]})`).join("\n")).join("\n\n");
 }
-let downloads = null;
-if (window.claude && claude.use) claude.use("downloads").then(d => { downloads = d; document.querySelectorAll("[data-dl]").forEach(b => b.hidden = !d); }).catch(() => {});
+let downloads = null, lastCsv = "";
+if (window.claude && claude.use) claude.use("downloads").then(d => { downloads = d; document.querySelectorAll("[data-dl],[data-csv]").forEach(b => b.hidden = !d); }).catch(() => {});
 
 function actionsBar(k) {
   return `<div class="acts"><button class="sec" data-dl="${k}" ${downloads ? "" : "hidden"}>Baixar memorial (abre no Word/navegador)</button>
   <button class="sec" data-cp="${k}">Copiar memorial</button><span class="hint" data-msg="${k}" role="status"></span></div>`;
 }
 document.addEventListener("click", async (e) => {
+  const cv = e.target.closest("[data-csv]");
+  if (cv && downloads && lastCsv) {
+    try { await downloads.save({filename: "cargas_fundacao.csv", data: new Blob(["\ufeff" + lastCsv], {type: "text/csv"})}); cv.textContent = "Arquivo salvo."; } catch (err) { cv.textContent = "Não foi possível salvar."; }
+    return;
+  }
   const dl = e.target.closest("[data-dl]"), cp = e.target.closest("[data-cp]");
   if (dl && downloads) {
     const k = dl.dataset.dl, msg = $(`[data-msg="${k}"]`);
@@ -863,7 +901,56 @@ function drawBT(s, W, H, nos, barras, rect, legenda) {
   s.innerHTML = o;
 }
 
+function drawPlanta(s, W, H, r) {
+  const ink = css("--ink"), mut = css("--mut"), acc = css("--blue");
+  const Lx = r.xs[r.xs.length - 1], Ly = r.ys[r.ys.length - 1], pad = 46;
+  const sc = Math.min((W - 2 * pad) / Lx, (H - 2 * pad) / Ly), X = x => pad + ((W - 2 * pad) - Lx * sc) / 2 + x * sc, Y = y => H - pad - y * sc;
+  const Nm = Math.max(...r.pilares.map(p => p.Nd_max));
+  let o = "";
+  r.xs.forEach(x => { o += `<line x1="${X(x)}" y1="${Y(0)}" x2="${X(x)}" y2="${Y(Ly)}" stroke="${mut}" stroke-dasharray="4 4"/>`; });
+  r.ys.forEach(y => { o += `<line x1="${X(0)}" y1="${Y(y)}" x2="${X(Lx)}" y2="${Y(y)}" stroke="${mut}" stroke-dasharray="4 4"/>`; });
+  r.pilares.forEach(p => {
+    const rr = 6 + 12 * p.Nd_max / Nm;
+    o += `<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="${rr}" fill="${acc}" fill-opacity="${(0.25 + 0.6 * p.Nd_max / Nm).toFixed(2)}" stroke="${ink}"/>`;
+    o += `<text x="${X(p.x)}" y="${Y(p.y) - rr - 5}" text-anchor="middle" font-size="12" font-weight="600" fill="${ink}">${esc(p.id)}</text>`;
+    o += `<text x="${X(p.x)}" y="${Y(p.y) + rr + 14}" text-anchor="middle" font-size="12" fill="${ink}">${fmt(p.Nd_max, 0)}</text>`;
+  });
+  o += `<text x="${W / 2}" y="${H - 6}" text-anchor="middle" font-size="12" fill="${mut}">planta · círculo maior = pilar mais carregado · número = Nd máx. na base (kN)</text>`;
+  s.innerHTML = o;
+}
+function drawPerfil(s, W, H, r) {
+  const ink = css("--ink"), mut = css("--mut"), acc = css("--blue"), bad = css("--bad"), pad = {l: 56, r: 20, t: 16, b: 36};
+  const zs = r.perfil.X.map((_, k) => k * r.hp), zm = zs[zs.length - 1], dm = Math.max(...r.perfil.X, ...r.perfil.Y, r.lim_topo) * 1.1;
+  const x = scaleLin(0, dm, pad.l, W - pad.r), y = scaleLin(0, zm, H - pad.b, pad.t);
+  let o = `<line x1="${pad.l}" y1="${H - pad.b}" x2="${W - pad.r}" y2="${H - pad.b}" stroke="${mut}"/><line x1="${pad.l}" y1="${pad.t}" x2="${pad.l}" y2="${H - pad.b}" stroke="${mut}"/>`;
+  for (let k = 0; k <= r.n_pav; k += Math.max(1, Math.round(r.n_pav / 8))) o += `<text x="${pad.l - 8}" y="${y(zs[k]) + 4}" text-anchor="end" font-size="12" fill="${mut}">${fmt(zs[k], 0)} m</text>`;
+  const pth = v => v.map((d, k) => (k ? "L" : "M") + x(d) + " " + y(zs[k])).join(" ");
+  o += `<path d="${pth(r.perfil.X)}" fill="none" stroke="${acc}" stroke-width="3"/><path d="${pth(r.perfil.Y)}" fill="none" stroke="${ink}" stroke-width="2" stroke-dasharray="6 4"/>`;
+  o += `<line x1="${x(r.lim_topo)}" y1="${y(zm)}" x2="${x(r.lim_topo)}" y2="${y(zm) + 18}" stroke="${bad}" stroke-width="3"/><text x="${x(r.lim_topo) - 4}" y="${y(zm) + 32}" text-anchor="end" font-size="12" fill="${bad}">H/1700</text>`;
+  o += `<text x="${W - pad.r}" y="${H - pad.b - 22}" text-anchor="end" font-size="12" fill="${acc}">— vento X</text><text x="${W - pad.r}" y="${H - pad.b - 6}" text-anchor="end" font-size="12" fill="${ink}">- - vento Y</text>`;
+  o += `<text x="${(pad.l + W) / 2}" y="${H - 6}" text-anchor="middle" font-size="12" fill="${mut}">deslocamento horizontal em serviço (mm)</text>`;
+  s.innerHTML = o;
+}
+
 const RENDER = {
+  edificio(r, el) {
+    lastCsv = r.csv;
+    el.innerHTML = verdict(r.ok, r.ok ? "estabilidade global e deslocamentos" : "veja γz e deslocamentos") +
+      `<div class="kpis">${kpi("γz em X / Y", fmt(r.gz.X, 3) + " / " + fmt(r.gz.Y, 3))}${kpi("Ação horizontal X / Y", esc(r.regra.X) + " / " + esc(r.regra.Y))}
+       ${kpi("Desl. topo X / Y (lim. " + fmt(r.lim_topo, 0) + " mm)", fmt(r.topo.X, 1) + " / " + fmt(r.topo.Y, 1) + " mm")}${kpi("Entre pavimentos (lim. " + fmt(r.lim_entre, 1) + " mm)", fmt(r.entre.X, 1) + " / " + fmt(r.entre.Y, 1) + " mm")}
+       ${kpi("Vento total X / Y", fmt(r.Fx, 0) + " / " + fmt(r.Fy, 0) + " kN")}${kpi("Peso por pavimento (G)", fmt(r.P_G, 0) + " kN")}</div>
+      <div class="fig"><svg role="img" aria-label="Planta com cargas nos pilares"></svg></div>
+      <div class="scroll"><table class="stack"><thead><tr><th>Pilar</th><th>G (kN)</th><th>Q (kN)</th><th>±W (kN)</th><th>Nd máx.</th><th>Nd mín.</th><th>Mxd base</th><th>Myd base</th></tr></thead><tbody>
+      ${r.pilares.map(p => `<tr><td data-l="Pilar"><b>${esc(p.id)}</b></td><td class="n" data-l="G">${fmt(p.Nk_G, 0)}</td><td class="n" data-l="Q">${fmt(p.Nk_Q, 0)}</td><td class="n" data-l="±W">${fmt(p.Nk_W, 0)}</td><td class="n" data-l="Nd máx."><b>${fmt(p.Nd_max, 0)}</b></td><td class="n" data-l="Nd mín.">${fmt(p.Nd_min, 0)}</td><td class="n" data-l="Mxd">${fmt(p.Mxd_base, 0)}</td><td class="n" data-l="Myd">${fmt(p.Myd_base, 0)}</td></tr>`).join("")}</tbody></table></div>
+      <div class="acts"><button class="sec" data-csv ${downloads ? "" : "hidden"}>Baixar cargas na fundação (CSV, abre no Excel)</button></div>
+      <div class="fig"><svg role="img" aria-label="Deslocamentos ao longo da altura"></svg></div>
+      <div class="scroll"><table class="stack"><thead><tr><th>Viga mais solicitada (1º pav.)</th><th>Vão (m)</th><th>Md positivo</th><th>Md negativo</th></tr></thead><tbody>
+      ${r.vigas.map(v => `<tr><td data-l="Viga">${esc(v.id)}</td><td class="n" data-l="Vão">${fmt(v.L, 2)}</td><td class="n" data-l="Md +">${fmt(v.Md_pos, 0)} kN·m</td><td class="n" data-l="Md −">${fmt(v.Md_neg, 0)} kN·m</td></tr>`).join("")}</tbody></table></div>
+      ${avisosHTML(r.avisos)}${memoBlock("edificio", r)}`;
+    const figs = el.querySelectorAll(".fig");
+    figure(figs[0], (s, W, H) => drawPlanta(s, W, H, r));
+    figure(figs[1], (s, W, H) => drawPerfil(s, W, H, r));
+  },
   consolo(r, el) {
     const nome = r.tipo_el === "dente" ? "Dente Gerber" : "Consolo";
     el.innerHTML = verdict(r.ok, `${nome} ${esc(r.classe)} (a/d = ${fmt(r.a_d, 2)})`) +

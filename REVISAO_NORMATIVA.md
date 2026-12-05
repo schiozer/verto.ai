@@ -118,3 +118,14 @@ he da torção (17.5.1.4.1, Em.1:2026); χ da compressão inalterado na NBR 8800
 | 10.6 | Definição de viga-parede biapoiada | l/h < 2 | `viga_parede` |
 | 10.7 | Braço z e faixa do tirante | Leonhardt & Mönnig (CEB-FIP 1978) | `viga_parede` |
 | 10.8 | Malha mínima de alma | 0,075 %·b por face e direção | `viga_parede` |
+
+## 11. Edifício 3D — análise global (NBR 6118:2023; NBR 6123:2023)
+
+| # | Item | Valor adotado | Onde |
+|---|------|---------------|------|
+| 11.1 | Excentricidade do vento (torção) | ±0,075·dimensão perpendicular | `edificio` |
+| 11.2 | Desaprumo global | θ1 = 1/(100√H), 1/300 ≤ θ1 ≤ 1/200; θa = θ1·√((1 + 1/n)/2) | `edificio` |
+| 11.3 | Vento × desaprumo | 30 % do vento > desaprumo → só vento; vento < 30 % do desaprumo → só desaprumo; senão os dois | `edificio` |
+| 11.4 | Rigidez para γz | pilares 0,8·Eci·Ic; vigas 0,4·Eci·Ic | `edificio` |
+| 11.5 | Deslocamentos em serviço | topo H/1700; entre pavimentos h/850 (ψ1 = 0,3 do vento) | `edificio` |
+| 11.6 | Distribuição das cargas das lajes | áreas a 45°, como carga uniforme equivalente nas vigas | `_cargas_laje` |

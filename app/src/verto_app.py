@@ -20,6 +20,7 @@ from verto_struct.design.slab import armadura_laje, puncao_pilar_interno
 from verto_struct.design.stability import estabilidade_global
 from verto_struct.design.stairs import escada as _escada
 from verto_struct.design.retaining import muro_flexao
+from verto_struct.design.building import edificio as _edificio
 from verto_struct.design.special import consolo as _consolo, dente_gerber, viga_parede
 from verto_struct.design.wind import CATEGORIAS, forcas_vento
 from verto_struct.design.foundations2 import (bloco_ceb70, recalque_schmertmann, sapata_associada,
@@ -620,6 +621,42 @@ def vigaparede(d: dict) -> dict:
                    "memorial": [_sec("Viga-parede", r)], "avisos": avisos})
 
 
+# ------------------------------------------------------------------ EDIFÍCIO 3D
+def edificio(d: dict) -> dict:
+    c = Concrete(float(d["fck"]))
+    vx, vy = [float(v) for v in d["vx"]], [float(v) for v in d["vy"]]
+    if not vx or not vy or min(vx + vy) <= 0:
+        raise ValueError("Informe os vãos em X e em Y (positivos).")
+    r = _edificio(vx, vy, int(d["n_pav"]), float(d["pe_direito"]), (float(d["pbx"]), float(d["pby"])),
+                  (float(d["vb"]), float(d["vh"])), float(d["tl"]), c, float(d.get("g_rev", 1)), float(d.get("q", 2)),
+                  float(d.get("parede", 0)), float(d["V0"]), float(d["Ca_x"]), float(d["Ca_y"]), int(d["categoria"]),
+                  int(d.get("grupo", 2)), d.get("uso", "residencial"))
+    avisos = ["Malha regular: pilares iguais em todos os cruzamentos, engastados na fundação; vigas em todas as linhas; "
+              "lajes como diafragma rígido. Cargas das lajes pelas áreas a 45° (carga uniforme equivalente nas vigas).",
+              "Vento com excentricidade ±7,5 % da dimensão (torção), desaprumo global e regra dos 30 % — CONFERIR "
+              "na NBR 6123:2023 e na NBR 6118:2023 (11.3.3.4.1). V0 e Ca são entradas.",
+              "Use os esforços na base para as abas Sapata/Bloco (serviço: G + Q ± W) e os de cálculo nas abas Pilar e Viga. "
+              "Análise linear (com γz); pilares e vigas ainda precisam ser dimensionados um a um."]
+    for d_ in ("X", "Y"):
+        if r["gz"][d_] > 1.3:
+            avisos.append(f"γz em {d_} acima de 1,3: enrijeça a estrutura (pilares maiores, pilares-parede) antes de prosseguir.")
+    memorial = [_sec("Análise global do edifício", r),
+                {"titulo": "Esforços na base dos pilares", "status": True,
+                 "passos": [[p["id"], f"G {p['Nk_G']:.0f} · Q {p['Nk_Q']:.0f} · ±W {p['Nk_W']:.0f} kN (serviço)",
+                             p["Nd_max"], "kN (Nd máx.)", f"Mxd {p['Mxd_base']:.0f} · Myd {p['Myd_base']:.0f} kN·m"]
+                            for p in r["pilares"]]}]
+    vig = sorted(r["vigas_1"], key=lambda v: -max(v["Md_pos"], -v["Md_neg"]))[:6]
+    csv = "pilar;x (m);y (m);N_G (kN);N_Q (kN);N_W ± (kN);M_W (kN.m);Nd max (kN);Nd min (kN);Mxd base (kN.m);Myd base (kN.m)\n" + \
+        "\n".join(f"{p['id']};{p['x']:.2f};{p['y']:.2f};{p['Nk_G']:.1f};{p['Nk_Q']:.1f};{p['Nk_W']:.1f};{p['Mk_W']:.1f};"
+                  f"{p['Nd_max']:.1f};{p['Nd_min']:.1f};{p['Mxd_base']:.1f};{p['Myd_base']:.1f}" for p in r["pilares"])
+    return _clean({"ok": r["ok"], "gz": r["gz"], "amp": r["amp"], "regra": r["regra"], "topo": {k: v * 1e3 for k, v in r["topo"].items()},
+                   "entre": {k: v * 1e3 for k, v in r["entre"].items()}, "lim_topo": r["lim_topo"] * 1e3,
+                   "lim_entre": r["lim_entre"] * 1e3, "pilares": r["pilares"], "vigas": vig,
+                   "perfil": {k: [x * 1e3 for x in v] for k, v in r["perfil"].items()}, "xs": r["xs"], "ys": r["ys"],
+                   "n_pav": r["n_pav"], "hp": r["pe_direito"], "Fx": sum(r["Fx"]), "Fy": sum(r["Fy"]), "P_G": r["P_G"],
+                   "csv": csv.replace(".", ","), "memorial": memorial, "avisos": avisos})
+
+
 def _virgula(o):
     """Bitolas no padrão brasileiro: φ6,3 / φ12,5."""
     import re
@@ -638,7 +675,7 @@ def run(nome: str, payload: str) -> str:
               "sapata": sapata, "bloco": bloco, "estaca": estaca, "vento": vento,
               "escada": escada, "reservatorio": reservatorio,
               "divisa": divisa, "associada": associada, "recalque": recalque, "muro": muro,
-              "consolo": consolo, "vigaparede": vigaparede}[nome]
+              "consolo": consolo, "vigaparede": vigaparede, "edificio": edificio}[nome]
         return json.dumps(_virgula(fn(json.loads(payload))), ensure_ascii=False)
     except Exception as exc:     # mensagem legível na página
         return json.dumps({"ok": False, "erro": f"{type(exc).__name__}: {exc}"}, ensure_ascii=False)

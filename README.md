@@ -32,6 +32,7 @@ verto.ai/
 | 10 | Fundações parte 2: divisa com viga alavanca, associada, recalque (Schmertmann), blocos 5–9 estacas (CEB-70) | ✅ |
 | 11 | Muro de arrimo de flexão | ✅ |
 | 12 | Consolo curto, dente Gerber e viga-parede (bielas e tirantes) | ✅ |
+| 13 | Edifício 3D — análise global (diafragma, vento com torção, desaprumo, γz, cargas na fundação) | ✅ |
 
 Começo rápido: ver `motor/README.md`.
 

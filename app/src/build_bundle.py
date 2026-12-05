@@ -4,8 +4,8 @@ root = pathlib.Path(__file__).parent  # app/src
 site = root.parent / "site"
 motor = root.parent.parent / "motor" / "verto_struct"
 files = ["__init__.py", "model.py", "solver.py", "verification.py",
-         "design/__init__.py", "design/materials.py", "design/beam.py", "design/column.py", "design/section.py", "design/slab.py", "design/foundations.py", "design/foundations2.py", "design/wind.py", "design/stability.py", "design/stairs.py", "design/retaining.py", "design/special.py", "design/tanks.py",
-         "fem/__init__.py", "fem/mesh.py", "fem/q4.py", "fem/recovery.py", "fem/plate.py"]
+         "design/__init__.py", "design/materials.py", "design/beam.py", "design/column.py", "design/section.py", "design/slab.py", "design/foundations.py", "design/foundations2.py", "design/wind.py", "design/stability.py", "design/stairs.py", "design/retaining.py", "design/special.py", "design/building.py", "design/tanks.py", "design/combos.py", "frame3d.py",
+         "fem/__init__.py", "fem/mesh.py", "fem/q4.py", "fem/recovery.py", "fem/plate.py", "fem/membrane.py"]
 bundle = {f"py/verto_struct/{f}": (motor / f).read_text(encoding="utf-8") for f in files}
 bundle["py/verto_app.py"] = (root / "verto_app.py").read_text(encoding="utf-8")
 (site / "py_bundle.json").write_text(json.dumps(bundle, ensure_ascii=False), encoding="utf-8")
