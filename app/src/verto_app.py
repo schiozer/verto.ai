@@ -21,6 +21,7 @@ from verto_struct.design.stability import estabilidade_global
 from verto_struct.design.stairs import escada as _escada
 from verto_struct.design.retaining import muro_flexao
 from verto_struct.design.building import edificio as _edificio
+from verto_struct.design.slabs_special import faixa_protendida, laje_nervurada
 from verto_struct.design.special import consolo as _consolo, dente_gerber, viga_parede
 from verto_struct.design.wind import CATEGORIAS, forcas_vento
 from verto_struct.design.foundations2 import (bloco_ceb70, recalque_schmertmann, sapata_associada,
@@ -657,6 +658,51 @@ def edificio(d: dict) -> dict:
                    "csv": csv.replace(".", ","), "memorial": memorial, "avisos": avisos})
 
 
+# ------------------------------------------------------------------ LAJES NERVURADA E PROTENDIDA
+def nervurada(d: dict) -> dict:
+    c, s = Concrete(float(d["fck"])), Steel()
+    tipo = d.get("tipo", "bi")
+    bordas = (d["b0"], d["b1"], d["b2"], d["b3"]) if tipo == "bi" else (d["b0"], d["b1"], "livre", "livre")
+    r = laje_nervurada(float(d["lx"]), float(d["ly"]), tipo, float(d["s_eixo"]), float(d["bw"]), float(d["h"]),
+                       float(d["hf"]), c, s, bordas, float(d.get("g_rev", 1)), float(d.get("q", 2)),
+                       float(d.get("enchimento", 0)), d.get("uso", "residencial"), float(d.get("cobrimento", 0.025)))
+    avisos = ["Limites de mesa e nervura (13.2.4.2) e critérios por espaçamento (14.7.7) — CONFERIR na NBR 6118:2023.",
+              "Bidirecional: placa equivalente de mesma inércia por metro (rigidez à torção da grelha desprezada no "
+              "equivalente isótropo). Unidirecional: nervura isolada com os apoios das pontas."]
+    if r["macicar"]:
+        avisos.append("Momento negativo alto para a nervura sozinha: maciçar a faixa junto ao apoio.")
+    if not r["ok_geo"]:
+        avisos.append("Mesa ou nervura abaixo do mínimo geométrico.")
+    return _clean({"ok": r["ok"], "classe": r["classe"], "pp": r["pp"], "h_eq": r["h_eq"], "Md_pos": r["Md_pos"],
+                   "Md_neg": r["Md_neg"], "Vd": r["Vd"], "As_pos": r["As_pos"], "barras_pos": r["barras_pos"],
+                   "As_neg": r["As_neg"], "macicar": r["macicar"], "ok_v": r["ok_v"], "cort": r["cort"]["criterio"],
+                   "flecha": r["flecha"]["a_total_mm"], "flecha_lim": r["flecha"]["lim_mm"], "consumo": r["consumo"],
+                   "geo": {"s": float(d["s_eixo"]), "bw": float(d["bw"]), "h": float(d["h"]), "hf": float(d["hf"])},
+                   "memorial": [_sec("Laje nervurada " + ("bidirecional" if tipo == "bi" else "unidirecional"), r)],
+                   "avisos": avisos})
+
+
+def protendida(d: dict) -> dict:
+    c, s = Concrete(float(d["fck"])), Steel()
+    vaos = [float(v) for v in d["vaos"]]
+    if not vaos or min(vaos) <= 0 or len(vaos) > 6:
+        raise ValueError("Informe de 1 a 6 vãos positivos.")
+    r = faixa_protendida(vaos, float(d["h"]), c, s, float(d.get("g_rev", 1)), float(d.get("q", 2)), d.get("cordoalha", "12,7"),
+                         float(d.get("perdas", 15)) / 100, float(d.get("k_bal", 80)) / 100, uso=d.get("uso", "residencial"))
+    avisos = ["Faixa de 1 m sobre apoios lineares (vigas ou faixa de pilares), cabo parabólico, pós-tração com cordoalha "
+              "engraxada (não aderente). Perdas totais estimadas — em projeto executivo calcular atrito, cravação, "
+              "retração, fluência e relaxação.",
+              "σpi, critérios de tensão em serviço, Δσp de cabos não aderentes, γp dos hiperestáticos e armadura mínima "
+              "passiva — CONFERIR na NBR 6118:2023. Laje lisa: verificar punção nos pilares (aba Punção) com a protensão.",
+              "Ancoragens nas extremidades: prever armadura de fretagem; zonas de ancoragem não verificadas aqui."]
+    return _clean({"ok": r["ok"], "n_por_m": r["n_por_m"], "esp": r["esp"], "P": r["P"], "Pm": r["Pm"], "g": r["g"],
+                   "wb": max(r["wb"]), "tr_max": r["tr_max"], "comp_max": r["comp_max"], "fct": r["fct"],
+                   "Md_pos": r["Md_pos"], "Md_neg": r["Md_neg"], "As_pos": r["As_pos"], "As_neg": r["As_neg"],
+                   "flecha": r["flecha"], "flecha_lim": r["flecha_lim"], "x": r["x"], "e": r["e"], "MG": r["MG"],
+                   "MB": r["MB"], "apoios": r["xs_apoios"], "h": float(d["h"]),
+                   "memorial": [_sec("Faixa de laje protendida", r)], "avisos": avisos})
+
+
 def _virgula(o):
     """Bitolas no padrão brasileiro: φ6,3 / φ12,5."""
     import re
@@ -675,7 +721,8 @@ def run(nome: str, payload: str) -> str:
               "sapata": sapata, "bloco": bloco, "estaca": estaca, "vento": vento,
               "escada": escada, "reservatorio": reservatorio,
               "divisa": divisa, "associada": associada, "recalque": recalque, "muro": muro,
-              "consolo": consolo, "vigaparede": vigaparede, "edificio": edificio}[nome]
+              "consolo": consolo, "vigaparede": vigaparede, "edificio": edificio,
+              "nervurada": nervurada, "protendida": protendida}[nome]
         return json.dumps(_virgula(fn(json.loads(payload))), ensure_ascii=False)
     except Exception as exc:     # mensagem legível na página
         return json.dumps({"ok": False, "erro": f"{type(exc).__name__}: {exc}"}, ensure_ascii=False)

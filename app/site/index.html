@@ -37,7 +37,7 @@ nav a:focus-visible{outline:3px solid #fff;outline-offset:-3px}
   <div class="top"><h1>Calculadora estrutural</h1><div id="engine" role="status">Preparando o motor de cálculo…</div></div>
   <nav aria-label="Elementos">
     <a href="#viga" data-t="viga">Viga contínua</a><a href="#pilar" data-t="pilar">Pilar</a>
-    <a href="#laje" data-t="laje">Laje</a><a href="#puncao" data-t="puncao">Punção</a><a href="#sapata" data-t="sapata">Sapata</a><a href="#bloco" data-t="bloco">Bloco</a><a href="#divisa" data-t="divisa">Divisa</a><a href="#associada" data-t="associada">Associada</a><a href="#estaca" data-t="estaca">Estaca</a><a href="#recalque" data-t="recalque">Recalque</a><a href="#edificio" data-t="edificio">Edifício 3D</a><a href="#vento" data-t="vento">Vento e γz</a><a href="#muro" data-t="muro">Muro de arrimo</a><a href="#consolo" data-t="consolo">Consolo e dente</a><a href="#vigaparede" data-t="vigaparede">Viga-parede</a><a href="#escada" data-t="escada">Escada</a><a href="#reservatorio" data-t="reservatorio">Reservatório</a><a href="#sobre" data-t="sobre">Sobre</a>
+    <a href="#laje" data-t="laje">Laje</a><a href="#puncao" data-t="puncao">Punção</a><a href="#nervurada" data-t="nervurada">Nervurada</a><a href="#protendida" data-t="protendida">Protendida</a><a href="#sapata" data-t="sapata">Sapata</a><a href="#bloco" data-t="bloco">Bloco</a><a href="#divisa" data-t="divisa">Divisa</a><a href="#associada" data-t="associada">Associada</a><a href="#estaca" data-t="estaca">Estaca</a><a href="#recalque" data-t="recalque">Recalque</a><a href="#edificio" data-t="edificio">Edifício 3D</a><a href="#vento" data-t="vento">Vento e γz</a><a href="#muro" data-t="muro">Muro de arrimo</a><a href="#consolo" data-t="consolo">Consolo e dente</a><a href="#vigaparede" data-t="vigaparede">Viga-parede</a><a href="#escada" data-t="escada">Escada</a><a href="#reservatorio" data-t="reservatorio">Reservatório</a><a href="#sobre" data-t="sobre">Sobre</a>
   </nav>
 </header>
 
@@ -502,10 +502,56 @@ details summary{cursor:pointer;font-weight:600;font-size:17px;min-height:32px}
   </div>
 </section>
 
+<section class="band" id="t-nervurada" hidden>
+  <div class="grid">
+    <form data-calc="nervurada">
+      <h2>Laje nervurada</h2>
+      <label class="f"><span>Tipo</span><select name="tipo"><option value="bi">Bidirecional (cubetas)</option><option value="uni">Unidirecional (vigotas / treliçada, nervuras em x)</option></select></label>
+      <div class="row2"><label class="f"><span>Vão lx (m)</span><input name="lx" value="7" inputmode="decimal"></label>
+      <label class="f"><span>Vão ly (m)</span><input name="ly" value="6" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Borda x = 0</span><select name="b0"><option value="apoiada" selected>Apoiada</option><option value="engastada">Engastada</option><option value="livre">Livre</option></select></label><label class="f"><span>Borda x = lx</span><select name="b1"><option value="apoiada" selected>Apoiada</option><option value="engastada">Engastada</option><option value="livre">Livre</option></select></label></div>
+      <div class="row2"><label class="f"><span>Borda y = 0 (só bidirecional)</span><select name="b2"><option value="apoiada" selected>Apoiada</option><option value="engastada">Engastada</option><option value="livre">Livre</option></select></label><label class="f"><span>Borda y = ly (só bidirecional)</span><select name="b3"><option value="apoiada" selected>Apoiada</option><option value="engastada">Engastada</option><option value="livre">Livre</option></select></label></div>
+      <div class="row2"><label class="f"><span>Entre eixos de nervuras (cm)</span><input name="s_eixo" value="60" inputmode="decimal"></label>
+      <label class="f"><span>Largura da nervura bw (cm)</span><input name="bw" value="12" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Altura total h (cm)</span><input name="h" value="30" inputmode="decimal"></label>
+      <label class="f"><span>Mesa (capa) hf (cm)</span><input name="hf" value="5" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Revestimento (kN/m²)</span><input name="g_rev" value="1,5" inputmode="decimal"></label>
+      <label class="f"><span>Sobrecarga q (kN/m²)</span><input name="q" value="2" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Enchimento (kN/m²; 0 = cubeta)</span><input name="enchimento" value="0" inputmode="decimal"></label>
+      <label class="f"><span>fck (MPa)</span><input name="fck" value="30" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Cobrimento (cm)</span><input name="cobrimento" value="2,5" inputmode="decimal"></label>
+      <label class="f"><span>Uso</span><select name="uso"><option value="residencial">Residencial</option><option value="comercial">Comercial</option></select></label></div>
+      <button type="submit">Calcular laje nervurada</button>
+      <p class="hint">Resultados por nervura. Bidirecional usa elementos finitos (na 1ª vez baixa ~30 MB).</p>
+    </form>
+    <div class="res" id="r-nervurada"><div class="empty">A seção da nervura com as armaduras, a cortante e a flecha aparecem aqui.</div></div>
+  </div>
+</section>
+
+<section class="band" id="t-protendida" hidden>
+  <div class="grid">
+    <form data-calc="protendida">
+      <h2>Faixa de laje protendida (cordoalha engraxada)</h2>
+      <label class="f"><span>Vãos (m)</span><input name="vaos" value="8; 8; 8" inputmode="decimal"></label>
+      <div class="row2"><label class="f"><span>Espessura h (cm)</span><input name="h" value="20" inputmode="decimal"></label>
+      <label class="f"><span>fck (MPa)</span><input name="fck" value="35" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Revestimento (kN/m²)</span><input name="g_rev" value="1,5" inputmode="decimal"></label>
+      <label class="f"><span>Sobrecarga q (kN/m²)</span><input name="q" value="2" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Cordoalha CP 190 RB</span><select name="cordoalha"><option value="12,7">φ 12,7 mm</option><option value="15,2">φ 15,2 mm</option></select></label>
+      <label class="f"><span>Perdas totais (%)</span><input name="perdas" value="15" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Carga permanente a equilibrar (%)</span><input name="k_bal" value="80" inputmode="decimal"></label>
+      <label class="f"><span>Uso</span><select name="uso"><option value="residencial">Residencial</option><option value="comercial">Comercial</option></select></label></div>
+      <button type="submit">Calcular protensão</button>
+      <p class="hint">Faixa de 1 m contínua sobre apoios. Resultados por metro de largura.</p>
+    </form>
+    <div class="res" id="r-protendida"><div class="empty">O traçado do cabo, a quantidade de cordoalhas, as tensões e a armadura passiva aparecem aqui.</div></div>
+  </div>
+</section>
+
 <section class="band" id="t-sobre" hidden>
   <div style="max-width:70ch;display:grid;gap:12px">
     <h2>Sobre esta calculadora</h2>
-    <p>Os cálculos usam o motor <b>verto_struct</b> (repositório schiozer/verto.ai), o mesmo validado por 175 testes automáticos contra soluções clássicas e outros programas. Ele roda dentro do seu navegador: nada é enviado para fora.</p>
+    <p>Os cálculos usam o motor <b>verto_struct</b> (repositório schiozer/verto.ai), o mesmo validado por 181 testes automáticos contra soluções clássicas e outros programas. Ele roda dentro do seu navegador: nada é enviado para fora.</p>
     <p>Normas de referência: ABNT NBR 6118:2023 + Emenda 1:2026 e, nas fundações, NBR 6122:2022 (com Blévot, CEB-70, Schmertmann e Teixeira & Godoy); no vento, NBR 6123:2023, com os métodos de Blévot, Aoki-Velloso e Décourt-Quaresma. Alguns itens aguardam conferência no texto oficial (cortante modelo I, flecha, tabela 11.1, punção de borda/canto, tabela 19.1) — ver REVISAO_NORMATIVA.md no repositório.</p>
     <p><b>Os resultados são estudo preliminar / pré-dimensionamento</b> e não substituem o projeto assinado por engenheiro habilitado, com ART.</p>
   </div>
@@ -542,7 +588,7 @@ self.onmessage = async (e) => {
       py.runPython("import sys; sys.path.insert(0, '/home/pyodide/py'); import verto_app");
       self.postMessage({type: "ready"});
     } else if (m.type === "run") {
-      if ((m.nome === "laje" || m.nome === "reservatorio" || m.nome === "vigaparede") && !scipy) {
+      if ((m.nome === "laje" || m.nome === "reservatorio" || m.nome === "vigaparede" || m.nome === "nervurada") && !scipy) {
         self.postMessage({type: "progress", msg: "Baixando SciPy para o cálculo por elementos finitos (só na 1ª vez)…"});
         await py.loadPackage(["scipy"]);
         scipy = true;
@@ -582,7 +628,7 @@ function calc(nome, payload) {
 }
 
 /* ---------------- abas ---------------- */
-const TABS = ["viga", "pilar", "laje", "puncao", "sapata", "bloco", "divisa", "associada", "estaca", "recalque", "edificio", "vento", "muro", "consolo", "vigaparede", "escada", "reservatorio", "sobre"];
+const TABS = ["viga", "pilar", "laje", "puncao", "nervurada", "protendida", "sapata", "bloco", "divisa", "associada", "estaca", "recalque", "edificio", "vento", "muro", "consolo", "vigaparede", "escada", "reservatorio", "sobre"];
 function route() {
   const t = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "viga";
   TABS.forEach(x => { $("#t-" + x).hidden = x !== t; });
@@ -599,11 +645,11 @@ document.querySelectorAll("form[data-calc]").forEach(f => {
 });
 
 /* ---------------- montagem dos dados ---------------- */
-const CM = ["bw", "h", "cobrimento", "b", "c1", "c2", "d", "ap", "bp", "phi_e", "e", "D", "pb", "ph", "vb", "vh", "espelho", "piso", "hp", "hf", "ht", "p1x", "p1y", "p2x", "p2y", "folga", "t_topo", "t_base", "c_apoio", "larg_pilar", "pbx", "pby", "tl"];
+const CM = ["bw", "h", "cobrimento", "b", "c1", "c2", "d", "ap", "bp", "phi_e", "e", "D", "pb", "ph", "vb", "vh", "espelho", "piso", "hp", "hf", "ht", "p1x", "p1y", "p2x", "p2y", "folga", "t_topo", "t_base", "c_apoio", "larg_pilar", "pbx", "pby", "tl", "s_eixo"];
 function payload(f) {
   const k = f.dataset.calc, raw = Object.fromEntries(new FormData(f).entries()), p = {};
   for (const [n, v] of Object.entries(raw)) {
-    if (["extremos", "uso", "metodo", "b0", "b1", "b2", "b3", "tipo", "perfil", "tampa", "Hd"].includes(n)) { p[n] = v; continue; }
+    if (["extremos", "uso", "metodo", "b0", "b1", "b2", "b3", "tipo", "perfil", "tampa", "Hd", "cordoalha"].includes(n)) { p[n] = v; continue; }
     if (n === "vaos" || n === "vx" || n === "vy") { p[n] = v.split(/[;\s]+/).filter(Boolean).map(num); continue; }
     let x = num(v);
     if (!isFinite(x)) throw new Error("Valor inválido em “" + n + "”.");
@@ -625,7 +671,7 @@ function memoHTML(r) {
   s.passos.map(q => `<tr><td>${esc(q[0])}</td><td><code>${esc(q[1])}</code></td><td class="n">${typeof q[2] === "number" ? esc(fmt(q[2], 4)) : esc(q[2] ?? "")} ${esc(q[3])}</td><td>${esc(q[4])}</td></tr>`).join("")}</tbody></table></div>`).join("");
 }
 function memoDoc(k, r) {
-  const t = {viga: "Viga contínua", pilar: "Pilar", laje: "Laje maciça", puncao: "Punção", sapata: "Sapata isolada", bloco: "Bloco sobre estacas", estaca: "Capacidade de carga de estaca", vento: "Vento e estabilidade global", escada: "Escada", muro: "Muro de arrimo de flexão", consolo: "Consolo curto / dente Gerber", edificio: "Edifício 3D — análise global", vigaparede: "Viga-parede", divisa: "Sapata de divisa com viga alavanca", associada: "Sapata associada", recalque: "Recalque de sapata", reservatorio: "Reservatório retangular"}[k];
+  const t = {viga: "Viga contínua", pilar: "Pilar", laje: "Laje maciça", puncao: "Punção", sapata: "Sapata isolada", bloco: "Bloco sobre estacas", estaca: "Capacidade de carga de estaca", vento: "Vento e estabilidade global", escada: "Escada", muro: "Muro de arrimo de flexão", consolo: "Consolo curto / dente Gerber", edificio: "Edifício 3D — análise global", nervurada: "Laje nervurada", protendida: "Faixa de laje protendida", vigaparede: "Viga-parede", divisa: "Sapata de divisa com viga alavanca", associada: "Sapata associada", recalque: "Recalque de sapata", reservatorio: "Reservatório retangular"}[k];
   const hoje = new Date().toLocaleDateString("pt-BR");
   return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Memorial — ${esc(t)}</title>
 <style>body{font:12pt/1.45 Arial,sans-serif;margin:2cm;color:#000}h1{font-size:18pt;margin:0}h4{font-size:12pt;margin:14pt 0 4pt}
@@ -932,7 +978,54 @@ function drawPerfil(s, W, H, r) {
   s.innerHTML = o;
 }
 
+function drawNervura(s, W, H, r) {
+  const g = r.geo, ink = css("--ink"), mut = css("--mut"), acc = css("--blue"), bad = css("--bad");
+  const sc = Math.min((W - 60) / (2 * g.s), (H - 60) / g.h), x0 = (W - 2 * g.s * sc) / 2, y0 = 20;
+  const X = x => x0 + x * sc, Y = y => y0 + y * sc;
+  let o = "";
+  [0, 1].forEach(k => {
+    const c = g.s / 2 + k * g.s;
+    o += `<rect x="${X(c - g.bw / 2)}" y="${Y(g.hf)}" width="${g.bw * sc}" height="${(g.h - g.hf) * sc}" fill="${acc}" fill-opacity=".25" stroke="${ink}"/>`;
+    o += `<circle cx="${X(c)}" cy="${Y(g.h - 0.035)}" r="5" fill="${bad}"/>`;
+  });
+  o += `<rect x="${X(0)}" y="${Y(0)}" width="${2 * g.s * sc}" height="${g.hf * sc}" fill="${acc}" fill-opacity=".25" stroke="${ink}"/>`;
+  o += `<text x="${W / 2}" y="${H - 8}" text-anchor="middle" font-size="12" fill="${mut}">corte · nervuras a cada ${fmt(g.s * 100, 0)} cm · vermelho = ${esc(r.barras_pos)} por nervura</text>`;
+  s.innerHTML = o;
+}
+function drawCabo(s, W, H, r) {
+  const ink = css("--ink"), mut = css("--mut"), acc = css("--blue"), bad = css("--bad");
+  const L = r.x[r.x.length - 1], pad = 30, hs = (H - 40) * 0.35;
+  const X = x => pad + x / L * (W - 2 * pad), Yc = e => 20 + hs / 2 + e / (r.h / 2) * hs / 2;
+  let o = `<rect x="${X(0)}" y="20" width="${W - 2 * pad}" height="${hs}" fill="${mut}" fill-opacity=".12" stroke="${ink}"/>`;
+  o += `<path d="${r.x.map((x, i) => (i ? "L" : "M") + X(x) + " " + Yc(r.e[i])).join(" ")}" fill="none" stroke="${bad}" stroke-width="3"/>`;
+  r.apoios.forEach(a => { o += `<path d="M${X(a)} ${20 + hs} l-7 12 h14z" fill="${mut}"/>`; });
+  const y0 = 20 + hs + 30 + (H - 70 - hs) / 2, Mm = Math.max(...r.MG.map(Math.abs), ...r.MB.map(Math.abs)) || 1, k = (H - 80 - hs) / 2 / Mm;
+  o += `<line x1="${X(0)}" y1="${y0}" x2="${X(L)}" y2="${y0}" stroke="${mut}"/>`;
+  o += `<path d="${r.x.map((x, i) => (i ? "L" : "M") + X(x) + " " + (y0 + r.MG[i] * k)).join(" ")}" fill="none" stroke="${ink}" stroke-width="2"/>`;
+  o += `<path d="${r.x.map((x, i) => (i ? "L" : "M") + X(x) + " " + (y0 + r.MB[i] * k)).join(" ")}" fill="none" stroke="${acc}" stroke-width="2" stroke-dasharray="6 4"/>`;
+  o += `<text x="${W / 2}" y="${H - 6}" text-anchor="middle" font-size="12" fill="${mut}">vermelho = cabo · preto = momento da carga permanente · azul = momento da protensão</text>`;
+  s.innerHTML = o;
+}
+
 const RENDER = {
+  nervurada(r, el) {
+    el.innerHTML = verdict(r.ok, r.ok ? esc(r.classe) : "veja os itens em vermelho") +
+      `<div class="kpis">${kpi("Armadura positiva por nervura", esc(r.barras_pos) + " (" + fmt(r.As_pos) + " cm²)")}${kpi("Negativa por nervura", r.As_neg > 0 ? fmt(r.As_neg) + " cm²" + (r.macicar ? " · maciçar" : "") : "—")}
+       ${kpi("Md + / − por nervura", fmt(r.Md_pos, 1) + " / " + fmt(r.Md_neg, 1) + " kN·m")}${kpi("Vd por nervura", fmt(r.Vd, 1) + " kN" + (r.ok_v ? "" : " (não atende)"))}
+       ${kpi("Flecha total / limite", fmt(r.flecha, 1) + " / " + fmt(r.flecha_lim, 1) + " mm")}${kpi("Peso próprio / consumo", fmt(r.pp, 2) + " kN/m² · " + fmt(r.consumo * 100, 1) + " cm")}</div>
+      <div class="fig"><svg role="img" aria-label="Corte das nervuras"></svg></div>
+      ${avisosHTML(r.avisos)}${memoBlock("nervurada", r)}`;
+    figure(el.querySelector(".fig"), (s, W, H) => drawNervura(s, W, H, r));
+  },
+  protendida(r, el) {
+    el.innerHTML = verdict(r.ok, r.ok ? `pré-compressão média ${fmt(r.Pm, 2)} MPa` : "veja os itens em vermelho") +
+      `<div class="kpis">${kpi("Cordoalhas (" + fmt(r.n_por_m, 1) + " por metro)", "1 a cada " + fmt(r.esp * 100, 0) + " cm")}${kpi("Força efetiva P∞", fmt(r.P, 0) + " kN/m")}
+       ${kpi("Carga equilibrada (máx.) / permanente", fmt(r.wb, 2) + " / " + fmt(r.g, 2) + " kN/m²")}${kpi("Tração / compressão máx.", fmt(r.tr_max, 2) + " / " + fmt(r.comp_max, 2) + " MPa")}
+       ${kpi("Passiva + / − (cm²/m)", fmt(r.As_pos) + " / " + fmt(r.As_neg))}${kpi("Flecha total / limite", fmt(r.flecha, 1) + " / " + fmt(r.flecha_lim, 1) + " mm")}</div>
+      <div class="fig"><svg role="img" aria-label="Traçado do cabo e momentos"></svg></div>
+      ${avisosHTML(r.avisos)}${memoBlock("protendida", r)}`;
+    figure(el.querySelector(".fig"), (s, W, H) => drawCabo(s, W, H, r));
+  },
   edificio(r, el) {
     lastCsv = r.csv;
     el.innerHTML = verdict(r.ok, r.ok ? "estabilidade global e deslocamentos" : "veja γz e deslocamentos") +

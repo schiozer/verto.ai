@@ -1,6 +1,6 @@
 # Calculadora estrutural (web) — Verto.AI
 
-Página única para o Verto usar sem instalar nada: viga contínua, pilar, laje (MEF), punção, sapata isolada, de divisa e associada, bloco sobre 2 a 9 estacas, capacidade de estaca (SPT), recalque, edifício 3D, vento com γz, muro de arrimo, consolo, dente Gerber, viga-parede, escada e reservatório, com diagramas,
+Página única para o Verto usar sem instalar nada: viga contínua, pilar, laje (MEF), punção, sapata isolada, de divisa e associada, bloco sobre 2 a 9 estacas, capacidade de estaca (SPT), recalque, edifício 3D, laje nervurada, laje protendida, vento com γz, muro de arrimo, consolo, dente Gerber, viga-parede, escada e reservatório, com diagramas,
 armaduras sugeridas e memorial para baixar/copiar. Os cálculos rodam no navegador (Pyodide) com o próprio
 motor `verto_struct` — o mesmo dos testes automáticos.
 

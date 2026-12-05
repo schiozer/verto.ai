@@ -23,6 +23,8 @@ casos = {
     "muro": dict(H=3, hs=.35, t_topo=.2, t_base=.3, ponta=.6, talao=1.8, gamma_s=18, phi_s=30, q=10, sigma_adm=200, delta=0, h_frente=1, fck=25, cobrimento=.04),
     "consolo": dict(tipo="consolo", Fd=500, Hd="", a=.3, b=.4, h=.6, d=.55, c_apoio=.15, larg_pilar=.4, fck=30),
     "vigaparede": dict(l=5, h=4, b=.2, c_apoio=.3, p=200, p_inf=0, fck=30),
+    "nervurada": dict(tipo="bi", lx=7, ly=6, s_eixo=.6, bw=.12, h=.3, hf=.05, b0="apoiada", b1="apoiada", b2="apoiada", b3="apoiada", g_rev=1.5, q=2, enchimento=0, fck=30, cobrimento=.025, uso="residencial"),
+    "protendida": dict(vaos=[8, 8, 8], h=.2, fck=35, g_rev=1.5, q=2, cordoalha="12,7", perdas=15, k_bal=80, uso="residencial"),
     "edificio": dict(vx=[5, 5, 5], vy=[4.5, 4.5], n_pav=8, pe_direito=3, pbx=.25, pby=.6, vb=.2, vh=.55, tl=.12, g_rev=1.5, q=2, parede=6, fck=30, V0=40, Ca_x=1.2, Ca_y=1.2, categoria=4, grupo=2, uso="residencial"),
 }
 code = f"""

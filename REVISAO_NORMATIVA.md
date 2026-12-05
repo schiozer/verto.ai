@@ -129,3 +129,18 @@ he da torção (17.5.1.4.1, Em.1:2026); χ da compressão inalterado na NBR 8800
 | 11.4 | Rigidez para γz | pilares 0,8·Eci·Ic; vigas 0,4·Eci·Ic | `edificio` |
 | 11.5 | Deslocamentos em serviço | topo H/1700; entre pavimentos h/850 (ψ1 = 0,3 do vento) | `edificio` |
 | 11.6 | Distribuição das cargas das lajes | áreas a 45°, como carga uniforme equivalente nas vigas | `_cargas_laje` |
+
+## 12. Lajes nervuradas e protendidas (NBR 6118:2023)
+
+| # | Item | Valor adotado | Onde |
+|---|------|---------------|------|
+| 12.1 | Mesa e nervura mínimas | hf ≥ máx(4 cm; livre/15); bw ≥ 5 cm | `laje_nervurada` |
+| 12.2 | Critérios por espaçamento entre eixos | ≤ 65 cm laje; 65–110 cm mesa verificada e cortante como viga; > 110 cm grelha | `laje_nervurada` |
+| 12.3 | Largura colaborante | bf = mín(s; bw + 0,2·L) | `laje_nervurada` |
+| 12.4 | Tensão inicial na cordoalha (não aderente) | σpi = mín(0,80·fptk; 0,88·fpyk) | `faixa_protendida` |
+| 12.5 | Perdas totais | 15 % (entrada) | `faixa_protendida` |
+| 12.6 | Acréscimo de tensão no cabo não aderente | 70 + fck/(100ρp) ≤ 420 MPa (L/h ≤ 35); 70 + fck/(300ρp) ≤ 210 MPa | `faixa_protendida` |
+| 12.7 | Coeficiente do hiperestático | γp = 1,2 desfavorável / 0,9 favorável | `faixa_protendida` |
+| 12.8 | Tensões em serviço | tração ≤ fctk,inf (frequente); compressão ≤ 0,6·fck | `faixa_protendida` |
+| 12.9 | Armadura passiva mínima | máx(ρmín − 0,5ρp; 0,5ρmín)·b·h | `faixa_protendida` |
+| 12.10 | Flecha diferida da protendida | (1 + φ), φ = 2,0 | `faixa_protendida` |

@@ -33,6 +33,7 @@ verto.ai/
 | 11 | Muro de arrimo de flexão | ✅ |
 | 12 | Consolo curto, dente Gerber e viga-parede (bielas e tirantes) | ✅ |
 | 13 | Edifício 3D — análise global (diafragma, vento com torção, desaprumo, γz, cargas na fundação) | ✅ |
+| 14 | Laje nervurada (uni e bidirecional) e faixa de laje protendida (cordoalha engraxada) | ✅ |
 
 Começo rápido: ver `motor/README.md`.
 
