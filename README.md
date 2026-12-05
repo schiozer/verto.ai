@@ -34,6 +34,7 @@ verto.ai/
 | 12 | Consolo curto, dente Gerber e viga-parede (bielas e tirantes) | ✅ |
 | 13 | Edifício 3D — análise global (diafragma, vento com torção, desaprumo, γz, cargas na fundação) | ✅ |
 | 14 | Laje nervurada (uni e bidirecional) e faixa de laje protendida (cordoalha engraxada) | ✅ |
+| 15 | Galpão em aço — pórtico de alma cheia (NBR 8800 + NBR 6123) | ✅ |
 
 Começo rápido: ver `motor/README.md`.
 

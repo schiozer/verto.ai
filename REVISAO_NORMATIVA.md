@@ -144,3 +144,15 @@ he da torção (17.5.1.4.1, Em.1:2026); χ da compressão inalterado na NBR 8800
 | 12.8 | Tensões em serviço | tração ≤ fctk,inf (frequente); compressão ≤ 0,6·fck | `faixa_protendida` |
 | 12.9 | Armadura passiva mínima | máx(ρmín − 0,5ρp; 0,5ρmín)·b·h | `faixa_protendida` |
 | 12.10 | Flecha diferida da protendida | (1 + φ), φ = 2,0 | `faixa_protendida` |
+
+## 13. Galpão em aço (NBR 8800:2024; NBR 6123:2023)
+
+| # | Item | Valor adotado | Onde |
+|---|------|---------------|------|
+| 13.1 | Sobrecarga de cobertura | 0,25 kN/m² em projeção horizontal (Anexo B) | `galpao` |
+| 13.2 | Coeficientes de ponderação | γg = 1,25 (1,0 favorável), γq = 1,5, γw = 1,4; ψ0: Q 0,5, W 0,6 | `galpao` |
+| 13.3 | Imperfeições na análise de 2ª ordem | forças nocionais 0,3 % da gravidade; rigidez 0,8·E; K = 1 | `galpao` |
+| 13.4 | Elementos esbeltos na compressão | área efetiva (AISC 360-16 E7: alma c1 0,18 c2 1,31; mesa c1 0,22 c2 1,49) | `steel.compressao(area_efetiva=True)` |
+| 13.5 | Pressão interna | cpi = +0,2 / −0,3 | `galpao` |
+| 13.6 | Deslocamentos | viga L/250 (G + Q); topo da coluna H/300 (vento característico) — Anexo C | `galpao` |
+| 13.7 | Coeficientes de pressão externa | entrada do engenheiro (tabelas 4 e 5) | calculadora |

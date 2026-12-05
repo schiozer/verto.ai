@@ -84,10 +84,38 @@ def tracao(s: ISection, a: SteelGrade, An_mm2: float | None = None, Ct: float = 
     return {"Nt_Rd": min(N1, N2), "passos": passos}
 
 
-def compressao(s: ISection, a: SteelGrade, KxLx: float, KyLy: float, KzLz: float | None = None) -> dict:
-    """KL em metros. Retorna Nc,Rd (kN), χ, λ0 e as forças de flambagem elástica."""
+def compressao(s: ISection, a: SteelGrade, KxLx: float, KyLy: float, KzLz: float | None = None,
+               area_efetiva: bool = False) -> dict:
+    """KL em metros. Retorna Nc,Rd (kN), χ, λ0 e as forças de flambagem elástica.
+
+    area_efetiva=True: elementos esbeltos tratados por larguras efetivas (método da área efetiva, princípio adotado
+    na NBR 8800:2024). Implementado conforme AISC 360-16, E7: be = b·(1 − c1·√(Fel/σ))·√(Fel/σ),
+    Fel = (c2·λr/λ)²·fy, σ = χ·fy; alma (AA) c1 = 0,18, c2 = 1,31; mesas (AL) c1 = 0,22, c2 = 1,49.
+    CONFERIR coeficientes e procedimento no texto da NBR 8800:2024."""
     ok, det = _cls_compressao(s, a)
-    if not ok:
+    if not ok and area_efetiva:
+        r = compressao(ISection(s.d, s.bf, s.tf, s.tw, s.tipo, s.name), a, KxLx, KyLy, KzLz, area_efetiva=None)
+        chi = r["chi"]
+        sig = chi * a.fy
+        def be(b, t, lim, c1, c2):
+            lam = b / t
+            if lam <= lim * math.sqrt(a.fy / sig):
+                return b
+            Fel = (c2 * lim / lam) ** 2 * a.fy
+            k = math.sqrt(Fel / sig)
+            return min(b * (1 - c1 * k) * k, b)
+        h_ef = be(s.h, s.tw, det["lim alma"], 0.18, 1.31)
+        bf_ef = 2 * be(s.bf / 2, s.tf, det["lim mesa"], 0.22, 1.49)
+        Aef = s.A - (s.h - h_ef) * s.tw - 2 * (s.bf - bf_ef) * s.tf
+        N = chi * Aef * a.fy / GAMMA_A1 / 1e3
+        r["passos"] = r["passos"][:-1] + [
+            Step("Elementos esbeltos", "h/tw; b/t", det["h/tw"], f"(lim {det['lim alma']:.1f}); mesa {det['b/t mesa']:.1f} (lim {det['lim mesa']:.1f})", "tabela de b/t"),
+            Step("Largura efetiva da alma", "be = h·(1 − 0,18√(Fel/σ))·√(Fel/σ)", h_ef, f"mm de {s.h:.0f}", "área efetiva — AISC 360-16 E7, CONFERIR NBR 8800:2024"),
+            Step("Aef / Ag", "", Aef / s.A, "", ""),
+            Step("Nc,Rd", "χ·Aef·fy/γa1", N, "kN", "5.3")]
+        r.update({"Nc_Rd": N, "Aef": Aef, "esbelta": True})
+        return r
+    if not ok and area_efetiva is not None:
         raise SlenderSectionError(f"{s.name}: elemento esbelto na compressão {det}. A NBR 8800:2024 exige área "
                                   "efetiva (larguras efetivas) — não implementado; escolher perfil compacto.")
     E, G = E_ACO, G_ACO

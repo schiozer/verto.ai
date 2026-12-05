@@ -22,6 +22,8 @@ from verto_struct.design.stairs import escada as _escada
 from verto_struct.design.retaining import muro_flexao
 from verto_struct.design.building import edificio as _edificio
 from verto_struct.design.slabs_special import faixa_protendida, laje_nervurada
+from verto_struct.design.shed import galpao as _galpao
+from verto_struct.design import steel as _st
 from verto_struct.design.special import consolo as _consolo, dente_gerber, viga_parede
 from verto_struct.design.wind import CATEGORIAS, forcas_vento
 from verto_struct.design.foundations2 import (bloco_ceb70, recalque_schmertmann, sapata_associada,
@@ -703,6 +705,46 @@ def protendida(d: dict) -> dict:
                    "memorial": [_sec("Faixa de laje protendida", r)], "avisos": avisos})
 
 
+# ------------------------------------------------------------------ GALPÃO EM AÇO
+ACOS = {"A572": (345.0, 450.0, "ASTM A572 Gr.50"), "A36": (250.0, 400.0, "ASTM A36"), "AR350": (350.0, 450.0, "AR 350")}
+
+
+def galpao(d: dict) -> dict:
+    fy, fu, nome = ACOS[d.get("aco", "A572")]
+    aco = _st.SteelGrade(fy, fu, nome)
+    col = _st.ISection(float(d["cd"]), float(d["cbf"]), float(d["ctf"]), float(d["ctw"]), d.get("tipo", "soldado"))
+    vig = _st.ISection(float(d["vd"]), float(d["vbf"]), float(d["vtf"]), float(d["vtw"]), d.get("tipo", "soldado"))
+    r = _galpao(float(d["L"]), float(d["H"]), float(d["incl"]), float(d["espac"]), col, vig, aco, d.get("base", "rotulada"),
+                float(d.get("g_cob", 0.2)), float(d.get("q_cob", 0.25)), float(d.get("g_fech", 0.1)), float(d["V0"]),
+                float(d.get("S1", 1)), int(d["categoria"]), int(d.get("grupo", 3)), float(d.get("comprimento", 40)),
+                (float(d["c1"]), float(d["c2"]), float(d["c3"]), float(d["c4"])), (float(d["c5"]), float(d["c6"])),
+                (0.2, -0.3), float(d.get("Ly_col", 0)) or None, float(d.get("Lb_viga", 2.5)))
+    avisos = ["Coeficientes de pressão externa (cpe) são ENTRADAS: confira nas tabelas 4 (paredes) e 5 (telhados) da "
+              "NBR 6123:2023 para a geometria do galpão. cpi = +0,2 e −0,3 (duas faces opostas permeáveis) — CONFERIR.",
+              "Análise de 2ª ordem com forças nocionais (0,3 %) e rigidez 0,8·EI (NBR 8800 4.9.7) — CONFERIR. "
+              "Almas esbeltas na compressão pela área efetiva conforme AISC 360-16 E7 (princípio da NBR 8800:2024) — CONFERIR.",
+              "Não verificados aqui: terças e longarinas (perfis formados a frio, NBR 14762), ligações, placas de base, "
+              "chumbadores, contraventamentos e estabilidade local de mesas em ligações."]
+    for k, v in r["ver"].items():
+        if "erro" in v:
+            avisos.append(f"{k.capitalize()}: {v['erro']}")
+    if r["desl_h"] > r["lim_h"]:
+        avisos.append("Deslocamento horizontal acima do limite: aumente as colunas ou engaste as bases.")
+    ver = {k: ({kk: vv for kk, vv in v.items() if kk != "passos"}) for k, v in r["ver"].items()}
+    # deformada da combinação que governa a coluna
+    cn = r["ver"].get("coluna", {}).get("combo") or r["combos"][0]
+    rr = r["res"][cn]
+    geo = []
+    for bid, ids in r["pts"].items():
+        n = r["modelo"].nodes
+        geo.append({"id": bid, "pts": [[n[i].x, n[i].y, float(rr.displacement(i)[0]), float(rr.displacement(i)[1])] for i in ids]})
+    memorial = [_sec("Pórtico de galpão — análise e deslocamentos", r)] + [
+        {"titulo": f"{k.capitalize()}: {v['perfil']}", "status": v["util"] <= 1, "passos": _passos(v)} for k, v in r["ver"].items() if "util" in v]
+    return _clean({"ok": r["ok"], "ver": ver, "flecha_v": r["flecha_v"], "lim_v": r["lim_v"], "desl_h": r["desl_h"],
+                   "lim_h": r["lim_h"], "reac": r["reac"], "peso": r["peso_kg_m2"], "qw": r["qw"], "geo": geo, "combo_def": cn,
+                   "memorial": memorial, "avisos": avisos})
+
+
 def _virgula(o):
     """Bitolas no padrão brasileiro: φ6,3 / φ12,5."""
     import re
@@ -722,7 +764,7 @@ def run(nome: str, payload: str) -> str:
               "escada": escada, "reservatorio": reservatorio,
               "divisa": divisa, "associada": associada, "recalque": recalque, "muro": muro,
               "consolo": consolo, "vigaparede": vigaparede, "edificio": edificio,
-              "nervurada": nervurada, "protendida": protendida}[nome]
+              "nervurada": nervurada, "protendida": protendida, "galpao": galpao}[nome]
         return json.dumps(_virgula(fn(json.loads(payload))), ensure_ascii=False)
     except Exception as exc:     # mensagem legível na página
         return json.dumps({"ok": False, "erro": f"{type(exc).__name__}: {exc}"}, ensure_ascii=False)
