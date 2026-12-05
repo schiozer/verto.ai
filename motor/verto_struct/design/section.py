@@ -133,18 +133,42 @@ class RCSection:
 
     def _x_for_N(self, u, Nd):
         size = np.ptp(self._poly @ u)
-        lo, hi = -50 * size, 1e4 * size
+        lo, hi = -0.5 * size, 2.0 * size                      # intervalo inicial; expande até -50·h e 1e4·h
         Nlo, Nhi = self.forces(u, lo)[0], self.forces(u, hi)[0]
+        while Nlo > Nd and lo > -50 * size:
+            hi, Nhi = lo, Nlo
+            lo = max(lo * 4, -50 * size)
+            Nlo = self.forces(u, lo)[0]
+        while Nhi < Nd and hi < 1e4 * size:
+            lo, Nlo = hi, Nhi
+            hi = min(hi * 8, 1e4 * size)
+            Nhi = self.forces(u, hi)[0]
         if not Nlo - 1e-9 <= Nd <= Nhi + 1e-9:
             return None
-        for _ in range(100):
-            mid = 0.5 * (lo + hi)
-            if self.forces(u, mid)[0] < Nd:
-                lo = mid
+        # regula falsi (Illinois) com salvaguarda por bissecção: N(x) é crescente em x
+        flo, fhi = Nlo - Nd, Nhi - Nd
+        tolN = 1e-9 * max(abs(Nhi), abs(Nlo), 1.0)
+        lado = 0
+        for _ in range(200):
+            if fhi - flo > 0 and (hi - lo) < 0.5 * size * 50:
+                mid = hi - fhi * (hi - lo) / (fhi - flo)
+                if not lo < mid < hi:
+                    mid = 0.5 * (lo + hi)
             else:
-                hi = mid
-            if hi - lo < 1e-9 * size:
-                break
+                mid = 0.5 * (lo + hi)
+            fm = self.forces(u, mid)[0] - Nd
+            if abs(fm) <= tolN or hi - lo < 1e-9 * size:
+                return mid
+            if fm < 0:
+                lo, flo = mid, fm
+                if lado == -1:
+                    fhi *= 0.5
+                lado = -1
+            else:
+                hi, fhi = mid, fm
+                if lado == 1:
+                    flo *= 0.5
+                lado = 1
         return 0.5 * (lo + hi)
 
     def moment_capacity(self, Nd: float, angle: float):
@@ -180,6 +204,8 @@ class RCSection:
             if d0 * d1 < 0 and abs(d0 - d1) < math.pi:
                 a0, a1 = angs[i], angs[i] + 2 * math.pi / n_angles
                 for _ in range(40):
+                    if a1 - a0 < 2e-5:
+                        break
                     am = 0.5 * (a0 + a1)
                     mm = self.moment_capacity(Nd, am)
                     if diff(mm) * d0 > 0:
@@ -205,10 +231,10 @@ class RCSection:
         return np.array([(p[0], p[1] * u[1] + p[2] * u[0]) for p in pts])
 
 
-def design_scale(section: RCSection, Nd, Mxd, Myd, s_max: float = 50.0) -> dict:
+def design_scale(section: RCSection, Nd, Mxd, Myd, s_max: float = 50.0, n_angles: int = 48, tol: float = 5e-4) -> dict:
     """Fator s sobre as áreas das barras do arranjo para η = 1 (área mínima necessária, mesmo arranjo)."""
     def eta(s):
-        return section.scaled(s).check(Nd, Mxd, Myd)["eta"]
+        return section.scaled(s).check(Nd, Mxd, Myd, n_angles=n_angles)["eta"]
     lo, hi = 1e-4, s_max
     if eta(hi) > 1:
         return {"ok": False, "motivo": "Seção insuficiente mesmo com armadura máxima testada."}
@@ -220,7 +246,7 @@ def design_scale(section: RCSection, Nd, Mxd, Myd, s_max: float = 50.0) -> dict:
             lo = mid
         else:
             hi = mid
-        if hi / lo < 1 + 5e-4:
+        if hi / lo < 1 + tol:
             break
     return {"ok": True, "s": hi, "As": section.As * hi}
 

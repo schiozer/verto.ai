@@ -26,7 +26,7 @@ casos = {
     "nervurada": dict(tipo="bi", lx=7, ly=6, s_eixo=.6, bw=.12, h=.3, hf=.05, b0="apoiada", b1="apoiada", b2="apoiada", b3="apoiada", g_rev=1.5, q=2, enchimento=0, fck=30, cobrimento=.025, uso="residencial"),
     "protendida": dict(vaos=[8, 8, 8], h=.2, fck=35, g_rev=1.5, q=2, cordoalha="12,7", perdas=15, k_bal=80, uso="residencial"),
     "galpao": dict(L=20, H=6, incl=10, espac=6, comprimento=40, base="rotulada", aco="A572", tipo="soldado", cd=550, cbf=250, ctf=12.5, ctw=8, vd=500, vbf=200, vtf=12.5, vtw=6.3, g_cob=.2, q_cob=.25, g_fech=.1, V0=40, S1=1, categoria=3, grupo=3, c1=.7, c2=-.5, c3=-.9, c4=-.5, c5=-.8, c6=-.8, Ly_col=0, Lb_viga=2.5),
-    "edificio": dict(vx=[5, 5, 5], vy=[4.5, 4.5], n_pav=8, pe_direito=3, pbx=.25, pby=.6, vb=.2, vh=.55, tl=.12, g_rev=1.5, q=2, parede=6, fck=30, V0=40, Ca_x=1.2, Ca_y=1.2, categoria=4, grupo=2, uso="residencial"),
+    "edificio": dict(dim="sim", cob_v=.03, cob_p=.03, vx=[5, 5, 5], vy=[4.5, 4.5], n_pav=8, pe_direito=3, pbx=.25, pby=.6, vb=.2, vh=.55, tl=.12, g_rev=1.5, q=2, parede=6, fck=30, V0=40, Ca_x=1.2, Ca_y=1.2, categoria=4, grupo=2, uso="residencial"),
 }
 code = f"""
 import sys, json; sys.path.insert(0, {str(tmp / 'py')!r})

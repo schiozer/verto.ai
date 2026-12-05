@@ -15,11 +15,15 @@ Repositório: schiozer/verto.ai, pasta `motor/`.
 - γz por direção com 0,8·EI pilares e 0,4·EI vigas; majoração 0,95·γz quando 1,1 < γz ≤ 1,3.
 - Saídas: γz, deslocamento no topo (H/1700) e entre pavimentos (h/850) em serviço, cargas na base de cada pilar (G, Q, ±W, Nd máx./mín., Md), envoltória das vigas do 1º pavimento; controle de equilíbrio.
 - Limite de 400 nós (roda no navegador).
+- `dimensionar=True`: dimensiona todos os pilares (por lance de `grupo_pav` pavimentos, flexão composta oblíqua + 2ª ordem
+  local, triagem de 2 combinações, barras a ≤ 40 cm) e todas as vigas (flexão retangular, estribos) com a envoltória ELU;
+  retorna `dim` com tabelas e taxa de aço estimada (kg/m², pilares + vigas).
 
 ## Fluxo
 1. Rodar a análise global; se γz > 1,3, enrijecer antes de dimensionar.
-2. Levar as cargas de serviço da base para Sapata/Bloco e as de cálculo para Pilar/Viga.
-3. Testes: equilíbrio, simetria, rigidez lateral 12EI/h³ (confirma a orientação dos pilares), desaprumo.
+2. Com `dimensionar=True`, revisar pilares e vigas marcados; conferir ancoragem, decalagem, fissuras e flecha das vigas na aba Viga.
+3. Levar as cargas de serviço da base para Sapata/Bloco.
+4. Testes: equilíbrio, simetria, rigidez lateral 12EI/h³ (confirma a orientação dos pilares), desaprumo.
 
 ## Itens CONFERIR (REVISAO_NORMATIVA.md, seção 11)
 Excentricidade do vento, regra dos 30 %, θ1 e θa, limites H/1700 e h/850, majoração 0,95·γz.

@@ -53,3 +53,23 @@ def test_gz_aumenta_com_pilares_esbeltos():
 def test_limite_de_tamanho():
     with pytest.raises(ValueError):
         edificio([5] * 7, [5] * 7, 10, 3.0, (0.3, 0.3), (0.2, 0.5), 0.12, C30)
+
+
+def test_dimensionamento_completo_coerente():
+    r = edificio([5, 5, 5], [4.5, 4.5], 6, 3.0, (0.25, 0.60), (0.20, 0.55), 0.12, C30, g_rev=1.5, q=2.0, parede=6.0,
+                 dimensionar=True)
+    d = r["dim"]
+    assert d["ok"] and d["taxa_kg_m2"] > 0
+    nbx, nby = d["arranjo_pilar"]
+    assert (0.60 - 2 * 0.045) / (nby - 1) <= 0.40 + 1e-9
+    # Nd do 1º lance = maior reação de cálculo na base
+    base = {p["id"]: p for p in r["pilares"]}
+    for p in d["pilares"]:
+        if p["lance"].startswith("1"):
+            assert p["Nd"] == pytest.approx(base[p["id"]]["Nd_max"], rel=1e-6)
+    # vigas do 1º pavimento: mesma envoltória da análise global
+    env = {v["id"]: v for v in r["vigas_1"]}
+    for v in d["vigas"]:
+        if v["pav"] == 1:
+            assert v["Md_neg"] == pytest.approx(-min(env[v["id"]]["Md_neg"], 0), rel=1e-9, abs=1e-9)
+    assert len(d["vigas"]) == 6 * (3 * 3 + 4 * 2)          # (nx−1)·ny + nx·(ny−1) por pavimento

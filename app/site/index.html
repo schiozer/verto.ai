@@ -495,6 +495,10 @@ details summary{cursor:pointer;font-weight:600;font-size:17px;min-height:32px}
       <div class="row2"><label class="f"><span>Ca vento em X</span><input name="Ca_x" value="1,2" inputmode="decimal"></label>
       <label class="f"><span>Ca vento em Y</span><input name="Ca_y" value="1,2" inputmode="decimal"></label></div>
       <input type="hidden" name="grupo" value="2">
+      <h3>Dimensionamento</h3>
+      <div class="row2"><label class="f"><span>Dimensionar pilares e vigas</span><select name="dim"><option value="sim">Sim (mais lento)</option><option value="nao">Não — só análise global</option></select></label>
+      <label class="f"><span>Cobrimento (cm)</span><input name="cob_v" value="3" inputmode="decimal"></label></div>
+      <input type="hidden" name="cob_p" value="3">
       <button type="submit">Analisar edifício</button>
       <p class="hint">Pilares em todos os cruzamentos e vigas em todas as linhas. Até 400 nós (ex.: 4 × 3 pilares e 32 pavimentos).</p>
     </form>
@@ -586,7 +590,7 @@ details summary{cursor:pointer;font-weight:600;font-size:17px;min-height:32px}
 <section class="band" id="t-sobre" hidden>
   <div style="max-width:70ch;display:grid;gap:12px">
     <h2>Sobre esta calculadora</h2>
-    <p>Os cálculos usam o motor <b>verto_struct</b> (repositório schiozer/verto.ai), o mesmo validado por 185 testes automáticos contra soluções clássicas e outros programas. Ele roda dentro do seu navegador: nada é enviado para fora.</p>
+    <p>Os cálculos usam o motor <b>verto_struct</b> (repositório schiozer/verto.ai), o mesmo validado por 186 testes automáticos contra soluções clássicas e outros programas. Ele roda dentro do seu navegador: nada é enviado para fora.</p>
     <p>Normas de referência: ABNT NBR 6118:2023 + Emenda 1:2026 e, nas fundações, NBR 6122:2022 (com Blévot, CEB-70, Schmertmann e Teixeira & Godoy); no vento, NBR 6123:2023, com os métodos de Blévot, Aoki-Velloso e Décourt-Quaresma. Alguns itens aguardam conferência no texto oficial (cortante modelo I, flecha, tabela 11.1, punção de borda/canto, tabela 19.1) — ver REVISAO_NORMATIVA.md no repositório.</p>
     <p><b>Os resultados são estudo preliminar / pré-dimensionamento</b> e não substituem o projeto assinado por engenheiro habilitado, com ART.</p>
   </div>
@@ -680,11 +684,11 @@ document.querySelectorAll("form[data-calc]").forEach(f => {
 });
 
 /* ---------------- montagem dos dados ---------------- */
-const CM = ["bw", "h", "cobrimento", "b", "c1", "c2", "d", "ap", "bp", "phi_e", "e", "D", "pb", "ph", "vb", "vh", "espelho", "piso", "hp", "hf", "ht", "p1x", "p1y", "p2x", "p2y", "folga", "t_topo", "t_base", "c_apoio", "larg_pilar", "pbx", "pby", "tl", "s_eixo"];
+const CM = ["bw", "h", "cobrimento", "b", "c1", "c2", "d", "ap", "bp", "phi_e", "e", "D", "pb", "ph", "vb", "vh", "espelho", "piso", "hp", "hf", "ht", "p1x", "p1y", "p2x", "p2y", "folga", "t_topo", "t_base", "c_apoio", "larg_pilar", "pbx", "pby", "tl", "s_eixo", "cob_v", "cob_p"];
 function payload(f) {
   const k = f.dataset.calc, raw = Object.fromEntries(new FormData(f).entries()), p = {};
   for (const [n, v] of Object.entries(raw)) {
-    if (["extremos", "uso", "metodo", "b0", "b1", "b2", "b3", "tipo", "perfil", "tampa", "Hd", "cordoalha", "aco", "base"].includes(n)) { p[n] = v; continue; }
+    if (["extremos", "uso", "metodo", "b0", "b1", "b2", "b3", "tipo", "perfil", "tampa", "Hd", "cordoalha", "aco", "base", "dim"].includes(n)) { p[n] = v; continue; }
     if (n === "vaos" || n === "vx" || n === "vy") { p[n] = v.split(/[;\s]+/).filter(Boolean).map(num); continue; }
     let x = num(v);
     if (!isFinite(x)) throw new Error("Valor inválido em “" + n + "”.");
@@ -1096,8 +1100,14 @@ const RENDER = {
       <div class="fig"><svg role="img" aria-label="Planta com cargas nos pilares"></svg></div>
       <div class="scroll"><table class="stack"><thead><tr><th>Pilar</th><th>G (kN)</th><th>Q (kN)</th><th>±W (kN)</th><th>Nd máx.</th><th>Nd mín.</th><th>Mxd base</th><th>Myd base</th></tr></thead><tbody>
       ${r.pilares.map(p => `<tr><td data-l="Pilar"><b>${esc(p.id)}</b></td><td class="n" data-l="G">${fmt(p.Nk_G, 0)}</td><td class="n" data-l="Q">${fmt(p.Nk_Q, 0)}</td><td class="n" data-l="±W">${fmt(p.Nk_W, 0)}</td><td class="n" data-l="Nd máx."><b>${fmt(p.Nd_max, 0)}</b></td><td class="n" data-l="Nd mín.">${fmt(p.Nd_min, 0)}</td><td class="n" data-l="Mxd">${fmt(p.Mxd_base, 0)}</td><td class="n" data-l="Myd">${fmt(p.Myd_base, 0)}</td></tr>`).join("")}</tbody></table></div>
-      <div class="acts"><button class="sec" data-csv ${downloads ? "" : "hidden"}>Baixar cargas na fundação (CSV, abre no Excel)</button></div>
+      <div class="acts"><button class="sec" data-csv ${downloads ? "" : "hidden"}>Baixar cargas e dimensionamento (CSV, abre no Excel)</button></div>
       <div class="fig"><svg role="img" aria-label="Deslocamentos ao longo da altura"></svg></div>
+      ${r.dim ? `<h3>Pilares dimensionados (${esc(String(r.dim.pilares.length))} lances) — taxa de aço estimada ${fmt(r.dim.taxa_kg_m2, 1)} kg/m² (pilares + vigas)</h3>
+      <div class="scroll"><table class="stack"><thead><tr><th>Pilar</th><th>Pav.</th><th>Nd (kN)</th><th>Armadura</th><th>Taxa</th><th>Governa</th></tr></thead><tbody>
+      ${r.dim.pilares.map(p => `<tr><td data-l="Pilar"><b>${esc(p.id)}</b></td><td data-l="Pav.">${esc(p.lance)}</td><td class="n" data-l="Nd">${fmt(p.Nd, 0)}</td><td data-l="Armadura"><b>${esc(p.arranjo)}</b>${p.ok ? "" : " ⚠"}</td><td class="n" data-l="Taxa">${p.taxa == null ? "—" : fmt(p.taxa, 2) + " %"}</td><td data-l="Governa">${esc(p.governa)}</td></tr>`).join("")}</tbody></table></div>
+      <h3>Vigas dimensionadas (${esc(String(r.dim.vigas.length))}) ${r.dim.vigas.every(v => v.ok) ? "" : "— há vigas para rever"}</h3>
+      <div class="scroll"><table class="stack"><thead><tr><th>Viga</th><th>Vão</th><th>Md+ / Md− (kN·m)</th><th>As inf. / sup. (cm²)</th><th>Estribos</th></tr></thead><tbody>
+      ${r.dim.vigas.map(v => `<tr><td data-l="Viga">${esc(v.id)}${v.ok ? "" : " ⚠"}</td><td class="n" data-l="Vão">${fmt(v.L, 2)}</td><td class="n" data-l="Md">${fmt(v.Md_pos, 0)} / ${fmt(v.Md_neg, 0)}</td><td class="n" data-l="As">${fmt(v.As_pos)} / ${fmt(v.As_neg)}</td><td data-l="Estribos">${esc(v.estribos)}</td></tr>`).join("")}</tbody></table></div>` : ""}
       <div class="scroll"><table class="stack"><thead><tr><th>Viga mais solicitada (1º pav.)</th><th>Vão (m)</th><th>Md positivo</th><th>Md negativo</th></tr></thead><tbody>
       ${r.vigas.map(v => `<tr><td data-l="Viga">${esc(v.id)}</td><td class="n" data-l="Vão">${fmt(v.L, 2)}</td><td class="n" data-l="Md +">${fmt(v.Md_pos, 0)} kN·m</td><td class="n" data-l="Md −">${fmt(v.Md_neg, 0)} kN·m</td></tr>`).join("")}</tbody></table></div>
       ${avisosHTML(r.avisos)}${memoBlock("edificio", r)}`;

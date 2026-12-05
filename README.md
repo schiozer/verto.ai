@@ -35,6 +35,7 @@ verto.ai/
 | 13 | Edifício 3D — análise global (diafragma, vento com torção, desaprumo, γz, cargas na fundação) | ✅ |
 | 14 | Laje nervurada (uni e bidirecional) e faixa de laje protendida (cordoalha engraxada) | ✅ |
 | 15 | Galpão em aço — pórtico de alma cheia (NBR 8800 + NBR 6123) | ✅ |
+| 16 | Edifício 3D → dimensionamento automático de pilares e vigas; solver de seção 2–5× mais rápido | ✅ |
 
 Começo rápido: ver `motor/README.md`.
 

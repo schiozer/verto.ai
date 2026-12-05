@@ -633,7 +633,8 @@ def edificio(d: dict) -> dict:
     r = _edificio(vx, vy, int(d["n_pav"]), float(d["pe_direito"]), (float(d["pbx"]), float(d["pby"])),
                   (float(d["vb"]), float(d["vh"])), float(d["tl"]), c, float(d.get("g_rev", 1)), float(d.get("q", 2)),
                   float(d.get("parede", 0)), float(d["V0"]), float(d["Ca_x"]), float(d["Ca_y"]), int(d["categoria"]),
-                  int(d.get("grupo", 2)), d.get("uso", "residencial"))
+                  int(d.get("grupo", 2)), d.get("uso", "residencial"), dimensionar=str(d.get("dim", "sim")) == "sim",
+                  cobrimento_viga=float(d.get("cob_v", 0.03)), cobrimento_pilar=float(d.get("cob_p", 0.03)))
     avisos = ["Malha regular: pilares iguais em todos os cruzamentos, engastados na fundação; vigas em todas as linhas; "
               "lajes como diafragma rígido. Cargas das lajes pelas áreas a 45° (carga uniforme equivalente nas vigas).",
               "Vento com excentricidade ±7,5 % da dimensão (torção), desaprumo global e regra dos 30 % — CONFERIR "
@@ -652,7 +653,27 @@ def edificio(d: dict) -> dict:
     csv = "pilar;x (m);y (m);N_G (kN);N_Q (kN);N_W ± (kN);M_W (kN.m);Nd max (kN);Nd min (kN);Mxd base (kN.m);Myd base (kN.m)\n" + \
         "\n".join(f"{p['id']};{p['x']:.2f};{p['y']:.2f};{p['Nk_G']:.1f};{p['Nk_Q']:.1f};{p['Nk_W']:.1f};{p['Mk_W']:.1f};"
                   f"{p['Nd_max']:.1f};{p['Nd_min']:.1f};{p['Mxd_base']:.1f};{p['Myd_base']:.1f}" for p in r["pilares"])
-    return _clean({"ok": r["ok"], "gz": r["gz"], "amp": r["amp"], "regra": r["regra"], "topo": {k: v * 1e3 for k, v in r["topo"].items()},
+    dim = r.get("dim")
+    if dim:
+        avisos.append("Dimensionamento automático: pilares por lance de 2 pavimentos (o de baixo governa), triagem de 2 "
+                      "combinações por lance (maior N e maior momento), arranjo com barras a ≤ 40 cm; vigas retangulares "
+                      "bw × h (sem mesa colaborante), envoltória de todas as combinações. Ancoragem, decalagem, "
+                      "fissuração e flecha das vigas: conferir na aba Viga.")
+        memorial.append({"titulo": "Dimensionamento dos pilares", "status": all(p["ok"] for p in dim["pilares"]),
+                         "passos": [[f"{p['id']} (pav. {p['lance']})", f"Nd {p['Nd']:.0f} kN · {p['combo']}",
+                                     p["As"] if p["As"] is not None else "—", f"cm² → {p['arranjo']}", p["governa"]]
+                                    for p in dim["pilares"]]})
+        memorial.append({"titulo": "Dimensionamento das vigas", "status": all(v["ok"] for v in dim["vigas"]),
+                         "passos": [[v["id"], f"Md+ {v['Md_pos']:.0f} · Md− {v['Md_neg']:.0f} kN·m · Vd {v['Vd']:.0f} kN",
+                                     v["As_pos"], f"cm² (inf.) · {v['As_neg']:.2f} cm² (sup.) · {v['estribos']}",
+                                     "atende" if v["ok"] else "REVER SEÇÃO"] for v in dim["vigas"]]})
+        csv += "\n\nPILARES\npilar;lance;Nd (kN);As (cm2);arranjo;taxa (%);governa\n" + "\n".join(
+            f"{p['id']};{p['lance']};{p['Nd']:.1f};{(p['As'] or 0):.2f};{p['arranjo']};{(p['taxa'] or 0):.2f};{p['governa']}"
+            for p in dim["pilares"])
+        csv += "\n\nVIGAS\nviga;pav;vão (m);Md+ (kN.m);Md- (kN.m);Vd (kN);As inf (cm2);As sup (cm2);estribos\n" + "\n".join(
+            f"{v['id']};{v['pav']};{v['L']:.2f};{v['Md_pos']:.1f};{v['Md_neg']:.1f};{v['Vd']:.1f};{v['As_pos']:.2f};{v['As_neg']:.2f};{v['estribos']}"
+            for v in dim["vigas"])
+    return _clean({"ok": r["ok"], "dim": dim, "gz": r["gz"], "amp": r["amp"], "regra": r["regra"], "topo": {k: v * 1e3 for k, v in r["topo"].items()},
                    "entre": {k: v * 1e3 for k, v in r["entre"].items()}, "lim_topo": r["lim_topo"] * 1e3,
                    "lim_entre": r["lim_entre"] * 1e3, "pilares": r["pilares"], "vigas": vig,
                    "perfil": {k: [x * 1e3 for x in v] for k, v in r["perfil"].items()}, "xs": r["xs"], "ys": r["ys"],

@@ -82,7 +82,8 @@ def segunda_ordem_direcao(Nd: float, M1d_A: float, M1d_B: float, h: float, le: f
 
 def pilar_retangular(Nd: float, b: float, h: float, lex: float, ley: float, c: Concrete, s: Steel,
                      Mx_topo=0.0, Mx_base=0.0, My_topo=0.0, My_base=0.0, cover_to_bar_center: float = 0.045,
-                     n_x: int = 2, n_y: int = 2, metodo: str = "curvatura", tipo: str = "biapoiado") -> dict:
+                     n_x: int = 2, n_y: int = 2, metodo: str = "curvatura", tipo: str = "biapoiado",
+                     rapido: bool = False) -> dict:
     """Dimensiona pilar retangular b (x) × h (y) com arranjo n_x × n_y barras (cantos incluídos).
 
     Mx: momento que comprime a face +y (flexão na direção de h); My: comprime a face +x (direção de b).
@@ -106,11 +107,11 @@ def pilar_retangular(Nd: float, b: float, h: float, lex: float, ley: float, c: C
         "intermediária x (2ª ordem)": (Nd, sx * dir_x["Md_tot"], sy * dir_y["alpha_b"] * max(abs(My_topo), abs(My_base))),
         "intermediária y (2ª ordem)": (Nd, sx * dir_x["alpha_b"] * max(abs(Mx_topo), abs(Mx_base)), sy * dir_y["Md_tot"]),
     }
-    sec = RCSection.rectangular(b, h, c, s, cover_to_bar_center, n_x=n_x, n_y=n_y, phi_mm=10.0, n_fib=40)
+    sec = RCSection.rectangular(b, h, c, s, cover_to_bar_center, n_x=n_x, n_y=n_y, phi_mm=10.0, n_fib=24 if rapido else 40)
     governa, As_nec = None, 0.0
     detalhe = {}
     for nome, (N, Mx, My) in casos.items():
-        r = design_scale(sec, N, Mx, My)
+        r = design_scale(sec, N, Mx, My, n_angles=16, tol=5e-3) if rapido else design_scale(sec, N, Mx, My)
         if not r["ok"]:
             return {"ok": False, "motivo": f"{nome}: {r['motivo']} Aumentar a seção.", "casos": casos}
         detalhe[nome] = r["As"]

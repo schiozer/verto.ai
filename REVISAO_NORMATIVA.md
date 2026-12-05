@@ -156,3 +156,5 @@ he da torção (17.5.1.4.1, Em.1:2026); χ da compressão inalterado na NBR 8800
 | 13.5 | Pressão interna | cpi = +0,2 / −0,3 | `galpao` |
 | 13.6 | Deslocamentos | viga L/250 (G + Q); topo da coluna H/300 (vento característico) — Anexo C | `galpao` |
 | 13.7 | Coeficientes de pressão externa | entrada do engenheiro (tabelas 4 e 5) | calculadora |
+| 11.7 | Espaçamento máximo das barras longitudinais de pilar | ≤ 40 cm entre eixos (18.4.2.2) | `building._arranjo_pilar` |
+| 11.8 | Dimensionamento automático | lance de 2 pavimentos (o inferior governa); triagem de 2 combinações; vigas retangulares | `building._dimensionar` |

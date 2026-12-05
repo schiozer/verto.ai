@@ -40,7 +40,8 @@ def _cargas_laje(lx: float, ly: float, w: float) -> dict:
 def edificio(vaos_x: list, vaos_y: list, n_pav: int, pe_direito: float, pilar: tuple, viga: tuple, t_laje: float,
              c: Concrete, g_rev: float = 1.0, q: float = 2.0, parede: float = 0.0, V0: float = 40.0, Ca_x: float = 1.2,
              Ca_y: float = 1.2, categoria: int = 4, grupo_s3: int = 2, uso: str = "residencial",
-             excentricidade: float = 0.075) -> dict:
+             excentricidade: float = 0.075, dimensionar: bool = False, grupo_pav: int = 2,
+             cobrimento_viga: float = 0.03, cobrimento_pilar: float = 0.03) -> dict:
     """Análise global. vaos em m; pilar = (bx, by) m; viga = (bw, h) m; cargas em kN/m² e kN/m (parede em todas as vigas)."""
     xs = np.concatenate([[0.0], np.cumsum(vaos_x)])
     ys = np.concatenate([[0.0], np.cumsum(vaos_y)])
@@ -269,8 +270,109 @@ def edificio(vaos_x: list, vaos_y: list, n_pav: int, pe_direito: float, pilar: t
               Step("Controle: ΣRz − ΣG", "equilíbrio vertical", ctrl["G"], "kN", "≈ 0"),
               Step("Controle: ΣRx + ΣFx", "equilíbrio horizontal", ctrl["WX"], "kN", "≈ 0")]
     ok = max(gz.values()) <= 1.3 and max(topo.values()) <= lim_topo and max(entre.values()) <= lim_entre
-    return {"ok": bool(ok), "gz": gz, "amp": amp, "regra": {k: v[0] for k, v in regra.items()}, "topo": topo,
+    dim = None
+    if dimensionar:
+        dim = _dimensionar(m, R, combos, nx, ny, n_pav, pe_direito, bx, by, bw, hv, c, grupo_pav,
+                           cobrimento_viga, cobrimento_pilar, area * n_pav)
+        ok = ok and dim["ok"]
+    return {"ok": bool(ok), "dim": dim, "gz": gz, "amp": amp, "regra": {k: v[0] for k, v in regra.items()}, "topo": topo,
             "entre": entre, "lim_topo": lim_topo, "lim_entre": lim_entre, "pilares": pilares, "vigas_1": vigas_1,
             "perfil": perfil, "Fx": Fx, "Fy": Fy, "Fdes": Fd_des, "P_G": P_G, "P_Q": P_Q, "controle": ctrl,
             "xs": xs.tolist(), "ys": ys.tolist(), "n_pav": n_pav, "pe_direito": pe_direito, "combos": list(combos),
             "passos": passos}
+
+
+# ====================================================================== dimensionamento de todos os elementos
+def _arranjo_pilar(b, h, cob):
+    """Barras por face com espaçamento entre eixos ≤ 40 cm (18.4.2.2 — CONFERIR)."""
+    n = lambda lado: max(2, math.ceil((lado - 2 * (cob + 0.015)) / 0.40) + 1)
+    return n(b), n(h)
+
+
+def _dimensionar(m, R, combos, nx, ny, n_pav, pe, bx, by, bw, hv, c, grupo, cob_v, cob_p, area_total):
+    """Pilares (flexão composta oblíqua + 2ª ordem local, por lance de 'grupo' pavimentos) e vigas (flexão, cortante)
+    de todos os pavimentos, a partir das combinações ELU da análise global."""
+    from .beam import cortante_modelo1, estribos, flexao_retangular
+    from .column import pilar_retangular
+    from .materials import Steel, bar_area
+    s = Steel()
+
+    def comb_el(eid, fac, x):
+        e0 = R["G"].elements[eid]
+        tot = np.zeros(4)
+        for cs, f in fac.items():
+            if f:
+                e = R[cs].elements[eid]
+                tot += f * np.array([e.N(x), e.My(x), e.Mz(x), 0.0])
+        return tot
+
+    # ---------------- pilares
+    nbx, nby = _arranjo_pilar(bx, by, cob_p)
+    cache, pilares, kg_p = {}, [], 0.0
+    lances = [list(range(k, min(k + grupo, n_pav + 1))) for k in range(1, n_pav + 1, grupo)]
+    for i in range(nx):
+        for j in range(ny):
+            for lan in lances:
+                k = lan[0]                               # pavimento mais baixo do lance governa (maior N)
+                eid = f"P{k}_{i}_{j}"
+                L = R["G"].elements[eid].L
+                cand = []
+                for nome, fac in combos.items():
+                    b0, t0 = comb_el(eid, fac, 0.0), comb_el(eid, fac, L)
+                    Nd = -b0[0]
+                    cand.append((nome, Nd, t0[1], b0[1], t0[2], b0[2]))
+                # triagem: maior N e maior momento combinado (2 combinações por lance)
+                c1 = max(cand, key=lambda t: t[1])
+                c2 = max(cand, key=lambda t: max(abs(t[2]), abs(t[3])) / by + max(abs(t[4]), abs(t[5])) / bx)
+                melhor = None
+                for nome, Nd, Mxt, Mxb, Myt, Myb in {c1[0]: c1, c2[0]: c2}.values():
+                    if Nd <= 0:
+                        continue
+                    chave = tuple(round(v, 0) for v in (Nd, abs(Mxt), abs(Mxb), abs(Myt), abs(Myb)))
+                    if chave not in cache:
+                        cache[chave] = pilar_retangular(Nd, bx, by, pe, pe, c, s, Mx_topo=Mxt, Mx_base=Mxb, My_topo=Myt,
+                                                        My_base=Myb, cover_to_bar_center=cob_p + 0.015, n_x=nbx, n_y=nby,
+                                                        rapido=True)
+                    rr = cache[chave]
+                    if not rr.get("ok", False) and "motivo" in rr:
+                        melhor = (float("inf"), nome, rr, Nd)
+                        break
+                    if melhor is None or rr["As_cm2"] > melhor[0]:
+                        melhor = (rr["As_cm2"], nome, rr, Nd)
+                As, nome, rr, Nd = melhor
+                ok_p = rr.get("ok", False)
+                pilares.append({"id": f"P{i + 1}.{j + 1}", "lance": f"{lan[0]}–{lan[-1]}" if len(lan) > 1 else f"{lan[0]}",
+                                "Nd": float(Nd), "combo": nome, "As": As if math.isfinite(As) else None,
+                                "arranjo": rr.get("arranjo", "rever seção"), "governa": rr.get("governa", rr.get("motivo", "")),
+                                "taxa": (As / (bx * by * 1e4) * 100) if math.isfinite(As) else None, "ok": bool(ok_p)})
+                if math.isfinite(As):
+                    kg_p += As * 1e-4 * pe * len(lan) * 7850 * 1.10      # +10 % traspasse/estribos
+    # ---------------- vigas
+    d = hv - cob_v - 0.005 - 0.01
+    vigas, kg_v = [], 0.0
+    for eid in [e for e in m.elements if e.startswith("VX") or e.startswith("VY")]:
+        L = R["G"].elements[eid].L
+        xs = np.linspace(0, L, 11)
+        Ms, Vs = [], []
+        for fac in combos.values():
+            Ms.append(sum(f * np.asarray(R[cs].elements[eid].Mz(xs)) for cs, f in fac.items() if f))
+            Vs.append(sum(f * np.asarray(R[cs].elements[eid].Vy(xs)) for cs, f in fac.items() if f))
+        Ms, Vs = np.array(Ms), np.array(Vs)
+        Mp = float(max(Ms[:, 2:9].max(), 0.0))
+        Mn = float(max(-Ms[:, [0, -1]].min(), 0.0))
+        Vd = float(np.abs(Vs).max())
+        fp = flexao_retangular(Mp, bw, hv, d, c, s) if Mp > 0 else None
+        fn = flexao_retangular(Mn, bw, hv, d, c, s) if Mn > 0 else None
+        ct = cortante_modelo1(Vd, bw, d, c, s)
+        est = estribos(ct["Asw_s"], ct["s_max"])
+        okv = ct["ok"] and (fp is None or (fp["ok"] and fp["As2"] == 0)) and (fn is None or (fn["ok"] and fn["As2"] == 0))
+        k = int(eid[2:].split("_")[0])
+        Asp = fp["As"] if fp else 0.0
+        Asn = fn["As"] if fn else 0.0
+        vigas.append({"id": eid, "pav": k, "L": L, "Md_pos": Mp, "Md_neg": Mn, "Vd": Vd, "As_pos": Asp * 1e4,
+                      "As_neg": Asn * 1e4, "estribos": est["texto"], "ok": bool(okv)})
+        Asw = bar_area(est["phi_mm"] or 6.3) * 2 / ((est.get("s_cm") or 15) / 100) if est.get("phi_mm") else 0.0
+        kg_v += (Asp * L + Asn * 0.6 * L + Asw * 2 * (bw + hv) * L) * 7850 * 1.10
+    ok = all(p["ok"] for p in pilares) and all(v["ok"] for v in vigas)
+    return {"ok": bool(ok), "pilares": pilares, "vigas": vigas, "kg_pilares": kg_p, "kg_vigas": kg_v,
+            "taxa_kg_m2": (kg_p + kg_v) / area_total, "arranjo_pilar": (nbx, nby), "n_calc_pilar": len(cache)}
