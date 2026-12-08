@@ -14,6 +14,9 @@ import numpy as np
 from verto_struct import Material, Model, Section, assert_all, solve
 from verto_struct.design.beam import cortante_modelo1, estribos, fissuracao, flecha, flexao_retangular
 from verto_struct.design.column import pilar_retangular
+from verto_struct.design.detailing import detalhar_viga
+from verto_struct.io.dxf import viga_dxf
+from verto_struct.design.coldformed import ACOS as ACOS_FRIO, PerfilFrio, terca as _terca, tesoura as _tesoura
 from verto_struct.design.materials import BITOLAS, Concrete, Steel, bar_area, choose_bars
 from verto_struct.design.section import RCSection
 from verto_struct.design.slab import armadura_laje, puncao_pilar_interno
@@ -35,7 +38,7 @@ PSI = {"residencial": (0.5, 0.4, 0.3), "comercial": (0.7, 0.6, 0.4), "biblioteca
 
 
 def _num(v):
-    if isinstance(v, (np.floating, np.integer)):
+    if isinstance(v, (np.floating, np.integer, np.bool_)):
         v = v.item()
     if isinstance(v, float) and not math.isfinite(v):
         return None
@@ -190,7 +193,22 @@ def viga(d: dict) -> dict:
     if any(v["x_d"] > c.xd_lim - 1e-9 for v in vaos_out):
         avisos.append("x/d no limite: armadura dupla — considere aumentar h.")
     avisos.append("Momentos negativos no eixo do apoio (sem arredondamento na face). Envoltória com sobrecarga alternada.")
-    return _clean({"ok": ok_geral, "d": dd, "vaos": vaos_out, "apoios": apoios_out,
+    det_out, dxf = None, None
+    try:
+        faces = [(max(abs(r.elements[f"V{i+1}"].V(0.0)) for r in elu), max(abs(r.elements[f"V{i+1}"].V(L)) for r in elu))
+                 for i, L in enumerate(vaos)]
+        det = detalhar_viga(gx, Mmax, Mmin, vaos, faces, bw, h, cob, c, s,
+                            apoios_larg=[float(d.get("larg_apoio", 0.2))] * (n + 1),
+                            engaste=(ext in ("engastado_esq", "engastados"), ext in ("engastado_dir", "engastados")))
+        dxf = viga_dxf(det, "VIGA")
+        det_out = {k: det[k] for k in ("ok", "quadro", "peso_total", "posicoes", "estribos")}
+        ok_geral &= det["ok"]
+        avisos += det["avisos"]
+        memorial.append(_sec("Detalhamento — decalagem, ancoragem e quadro de ferros", det))
+    except ValueError as err:
+        ok_geral = False
+        avisos.append(f"Detalhamento não gerado: {err}")
+    return _clean({"ok": ok_geral, "det": det_out, "dxf": dxf, "d": dd, "vaos": vaos_out, "apoios": apoios_out,
                    "graficos": {"x": gx, "Mmax": Mmax, "Mmin": Mmin, "Vmax": Vmax, "Vmin": Vmin, "apoios": list(xs)},
                    "memorial": memorial, "avisos": avisos})
 
@@ -240,6 +258,26 @@ def laje(d: dict) -> dict:
     cob = float(d["cobrimento"])
     n = int(d.get("malha", 16))
     ny = max(4, round(n * b / a))
+
+# ------------------------------------------------------------------ TERÇA E TESOURA (perfis a frio)
+def terca(d: dict) -> dict:
+    p = PerfilFrio(float(d["bw_mm"]), float(d["bf_mm"]), float(d["D_mm"]), float(d["t_mm"]))
+    r = _terca(p, ACOS_FRIO[d["aco"]], float(d["vao"]), float(d["espac"]), float(d["incl"]), float(d["g"]), float(d["q"]),
+               float(d["w"]), int(d["tirantes"]))
+    return _clean({"ok": r["ok"], "perfil": p.nome, "util": r["util"], "combos": r["combos"], "flecha": r["flecha"],
+                   "lim_flecha": r["lim_flecha"], "flecha_w": r["flecha_w"], "lim_w": r["lim_w"], "kg_m2": r["kg_m2"],
+                   "massa": p.massa, "memorial": [_sec(f"Terça {p.nome}", r)], "avisos": r["avisos"]})
+
+
+def tesoura(d: dict) -> dict:
+    banzo = PerfilFrio(float(d["bz_bw"]), float(d["bz_bf"]), float(d["bz_D"]), float(d["bz_t"]))
+    diag = PerfilFrio(float(d["dg_bw"]), float(d["dg_bf"]), float(d["dg_D"]), float(d["dg_t"]))
+    r = _tesoura(float(d["vao"]), float(d["h_apoio"]), float(d["incl"]), int(d["paineis"]), float(d["espac"]), float(d["g"]),
+                 float(d["q"]), float(d["w"]), banzo, diag, ACOS_FRIO[d["aco"]], float(d["Lt_inf"]) or None)
+    return _clean({"ok": r["ok"], "grupos": r["grupos"], "flecha": r["flecha"], "lim_flecha": r["lim_flecha"],
+                   "reacoes": r["reacoes"], "peso": r["peso"], "barras": r["barras"],
+                   "memorial": [_sec("Tesoura — barras mais solicitadas", r)], "avisos": r["avisos"]})
+
 
     def run(nn, carga):
         p = PlateModel(rectangle(a, b, nn, max(4, round(nn * b / a))), c.Ecs, 0.2, h, "laje")
@@ -625,6 +663,37 @@ def vigaparede(d: dict) -> dict:
 
 
 # ------------------------------------------------------------------ EDIFÍCIO 3D
+def _irregular(d: dict):
+    """Textos da planta irregular. Pilar "i.j" como no desenho (1 = primeiro eixo)."""
+    import re
+    secoes, sem_viga, sem_laje = {}, [], []
+    for linha in re.split(r"[;\n]+", str(d.get("pilares_tab", ""))):
+        if not linha.strip():
+            continue
+        m = re.fullmatch(r"\s*P?(\d+)\.(\d+)\s+(?:(sem)|(\d+(?:[.,]\d+)?)\s*[xX×]\s*(\d+(?:[.,]\d+)?))\s*", linha)
+        if not m:
+            raise ValueError(f"Pilar não entendido: “{linha.strip()}”. Use 1.1 20x80 ou 2.2 sem.")
+        chave = (int(m[1]) - 1, int(m[2]) - 1)
+        secoes[chave] = None if m[3] else tuple(float(v.replace(",", ".")) / 100 for v in (m[4], m[5]))
+        if secoes[chave] and min(secoes[chave]) < 0.14:
+            raise ValueError(f"Pilar {m[1]}.{m[2]}: menor dimensão abaixo de 14 cm (NBR 6118, 13.2.3).")
+    for item in re.split(r"[;\n]+", str(d.get("sem_viga", ""))):
+        if not item.strip():
+            continue
+        m = re.fullmatch(r"\s*([XxYy])\s*(\d+)\.(\d+)\s*", item)
+        if not m:
+            raise ValueError(f"Viga não entendida: “{item.strip()}”. Use X 1.2 ou Y 3.1.")
+        sem_viga.append((m[1].upper(), int(m[2]) - 1, int(m[3]) - 1))
+    for item in re.split(r"[;\n]+", str(d.get("sem_laje", ""))):
+        if not item.strip():
+            continue
+        m = re.fullmatch(r"\s*(\d+)\.(\d+)\s*", item)
+        if not m:
+            raise ValueError(f"Painel não entendido: “{item.strip()}”. Use 3.2.")
+        sem_laje.append((int(m[1]) - 1, int(m[2]) - 1))
+    return {"secoes_pilar": secoes, "sem_viga": sem_viga, "sem_laje": sem_laje}
+
+
 def edificio(d: dict) -> dict:
     c = Concrete(float(d["fck"]))
     vx, vy = [float(v) for v in d["vx"]], [float(v) for v in d["vy"]]
@@ -634,13 +703,16 @@ def edificio(d: dict) -> dict:
                   (float(d["vb"]), float(d["vh"])), float(d["tl"]), c, float(d.get("g_rev", 1)), float(d.get("q", 2)),
                   float(d.get("parede", 0)), float(d["V0"]), float(d["Ca_x"]), float(d["Ca_y"]), int(d["categoria"]),
                   int(d.get("grupo", 2)), d.get("uso", "residencial"), dimensionar=str(d.get("dim", "sim")) == "sim",
-                  cobrimento_viga=float(d.get("cob_v", 0.03)), cobrimento_pilar=float(d.get("cob_p", 0.03)))
-    avisos = ["Malha regular: pilares iguais em todos os cruzamentos, engastados na fundação; vigas em todas as linhas; "
+                  cobrimento_viga=float(d.get("cob_v", 0.03)), cobrimento_pilar=float(d.get("cob_p", 0.03)), **_irregular(d))
+    avisos = ["Malha ortogonal, pilares engastados na fundação (pilar-parede como barra; núcleo em U/L não é peça única); "
               "lajes como diafragma rígido. Cargas das lajes pelas áreas a 45° (carga uniforme equivalente nas vigas).",
               "Vento com excentricidade ±7,5 % da dimensão (torção), desaprumo global e regra dos 30 % — CONFERIR "
               "na NBR 6123:2023 e na NBR 6118:2023 (11.3.3.4.1). V0 e Ca são entradas.",
               "Use os esforços na base para as abas Sapata/Bloco (serviço: G + Q ± W) e os de cálculo nas abas Pilar e Viga. "
               "Análise linear (com γz); pilares e vigas ainda precisam ser dimensionados um a um."]
+    if r["irregular"]:
+        avisos.append("Planta irregular: vento calculado sobre o retângulo envolvente; carga de lado sem viga redistribuída "
+                      "aos lados com viga (verifique a laje); torção nas vigas não é dimensionada.")
     for d_ in ("X", "Y"):
         if r["gz"][d_] > 1.3:
             avisos.append(f"γz em {d_} acima de 1,3: enrijeça a estrutura (pilares maiores, pilares-parede) antes de prosseguir.")
@@ -676,7 +748,7 @@ def edificio(d: dict) -> dict:
     return _clean({"ok": r["ok"], "dim": dim, "gz": r["gz"], "amp": r["amp"], "regra": r["regra"], "topo": {k: v * 1e3 for k, v in r["topo"].items()},
                    "entre": {k: v * 1e3 for k, v in r["entre"].items()}, "lim_topo": r["lim_topo"] * 1e3,
                    "lim_entre": r["lim_entre"] * 1e3, "pilares": r["pilares"], "vigas": vig,
-                   "perfil": {k: [x * 1e3 for x in v] for k, v in r["perfil"].items()}, "xs": r["xs"], "ys": r["ys"],
+                   "perfil": {k: [x * 1e3 for x in v] for k, v in r["perfil"].items()}, "xs": r["xs"], "ys": r["ys"], "vigas_planta": r["vigas_planta"],
                    "n_pav": r["n_pav"], "hp": r["pe_direito"], "Fx": sum(r["Fx"]), "Fy": sum(r["Fy"]), "P_G": r["P_G"],
                    "csv": csv.replace(".", ","), "memorial": memorial, "avisos": avisos})
 
@@ -785,7 +857,7 @@ def run(nome: str, payload: str) -> str:
               "escada": escada, "reservatorio": reservatorio,
               "divisa": divisa, "associada": associada, "recalque": recalque, "muro": muro,
               "consolo": consolo, "vigaparede": vigaparede, "edificio": edificio,
-              "nervurada": nervurada, "protendida": protendida, "galpao": galpao}[nome]
+              "nervurada": nervurada, "protendida": protendida, "galpao": galpao, "terca": terca, "tesoura": tesoura}[nome]
         return json.dumps(_virgula(fn(json.loads(payload))), ensure_ascii=False)
     except Exception as exc:     # mensagem legível na página
         return json.dumps({"ok": False, "erro": f"{type(exc).__name__}: {exc}"}, ensure_ascii=False)

@@ -1,7 +1,9 @@
-"""Edifício 3D de concreto armado em malha regular — análise global (pórtico espacial do motor).
+"""Edifício 3D de concreto armado em malha ortogonal — análise global (pórtico espacial do motor).
 
 Modelo:
-  - pilares em todos os cruzamentos da malha (engastados na fundação), vigas em todas as linhas da malha;
+  - pilares nos cruzamentos da malha (engastados na fundação), vigas nas linhas da malha;
+  - planta irregular: seção própria por pilar, pilares e vigas suprimidos, painéis sem laje (L, U, vazios);
+    pilar-parede como barra de seção alongada (núcleos em U/L não são modelados como peça única);
   - lajes como diafragma: diagonais de treliça no plano de cada painel (rigidez axial da laje, E·t·1 m) — tornam o
     pavimento praticamente indeformável no plano sem impedir a flexão das vigas;
   - cargas das lajes para as vigas pelas áreas de influência a 45° (triângulos nos lados menores, trapézios nos
@@ -41,16 +43,52 @@ def edificio(vaos_x: list, vaos_y: list, n_pav: int, pe_direito: float, pilar: t
              c: Concrete, g_rev: float = 1.0, q: float = 2.0, parede: float = 0.0, V0: float = 40.0, Ca_x: float = 1.2,
              Ca_y: float = 1.2, categoria: int = 4, grupo_s3: int = 2, uso: str = "residencial",
              excentricidade: float = 0.075, dimensionar: bool = False, grupo_pav: int = 2,
-             cobrimento_viga: float = 0.03, cobrimento_pilar: float = 0.03) -> dict:
-    """Análise global. vaos em m; pilar = (bx, by) m; viga = (bw, h) m; cargas em kN/m² e kN/m (parede em todas as vigas)."""
+             cobrimento_viga: float = 0.03, cobrimento_pilar: float = 0.03, secoes_pilar: dict | None = None,
+             sem_viga: list | None = None, sem_laje: list | None = None) -> dict:
+    """Análise global. vaos em m; pilar = (bx, by) m; viga = (bw, h) m; cargas em kN/m² e kN/m (parede em todas as vigas).
+
+    secoes_pilar: {(i, j): (bx, by) ou None para não ter pilar}; índices a partir de 0.
+    sem_viga: [("X"|"Y", i, j)] — viga que sai do cruzamento (i, j) na direção indicada.
+    sem_laje: [(i, j)] — painéis sem laje (recortes e vazios).
+    """
     xs = np.concatenate([[0.0], np.cumsum(vaos_x)])
     ys = np.concatenate([[0.0], np.cumsum(vaos_y)])
     nx, ny = len(xs), len(ys)
-    if nx * ny * (n_pav + 1) > MAX_NOS:
-        raise ValueError(f"Modelo grande demais para o navegador ({nx * ny * (n_pav + 1)} nós; máx. {MAX_NOS}).")
+    secoes_pilar, sem_viga, sem_laje = dict(secoes_pilar or {}), set(sem_viga or []), set(sem_laje or [])
+    for i, j in secoes_pilar:
+        if not (0 <= i < nx and 0 <= j < ny):
+            raise ValueError(f"Pilar P{i + 1}.{j + 1} fora da malha.")
+    for i, j in sem_laje:
+        if not (0 <= i < nx - 1 and 0 <= j < ny - 1):
+            raise ValueError(f"Painel {i + 1}.{j + 1} fora da malha.")
+    paineis = [(i, j) for i in range(nx - 1) for j in range(ny - 1) if (i, j) not in sem_laje]
+    if not paineis:
+        raise ValueError("Não sobrou nenhum painel de laje.")
+    ativos = sorted({(i + a, j + b) for i, j in paineis for a in (0, 1) for b in (0, 1)})
+    adj_x = lambda i, j: [p for p in ((i, j - 1), (i, j)) if p in paineis]
+    adj_y = lambda i, j: [p for p in ((i - 1, j), (i, j)) if p in paineis]
+    vig_x = [(i, j) for i in range(nx - 1) for j in range(ny) if adj_x(i, j) and ("X", i, j) not in sem_viga]
+    vig_y = [(i, j) for i in range(nx) for j in range(ny - 1) if adj_y(i, j) and ("Y", i, j) not in sem_viga]
+    sec_p = {n_: tuple(secoes_pilar.get(n_, pilar)) for n_ in ativos if secoes_pilar.get(n_, pilar) is not None}
+    if not sec_p:
+        raise ValueError("Não há pilares.")
+    for i, j in ativos:
+        if (i, j) not in sec_p:
+            apoios_viga = sum(v in vig_x for v in ((i, j), (i - 1, j))) + sum(v in vig_y for v in ((i, j), (i, j - 1)))
+            if apoios_viga < 2:
+                raise ValueError(f"Cruzamento {i + 1}.{j + 1} sem pilar precisa de pelo menos duas vigas.")
+    if len(ativos) * (n_pav + 1) > MAX_NOS:
+        raise ValueError(f"Modelo grande demais para o navegador ({len(ativos) * (n_pav + 1)} nós; máx. {MAX_NOS}).")
+    # lados com viga que recebem a laje de cada painel
+    lados = {}
+    for i, j in paineis:
+        ls = [("x", v) for v in ((i, j), (i, j + 1)) if v in vig_x] + [("y", v) for v in ((i, j), (i + 1, j)) if v in vig_y]
+        if not ls:
+            raise ValueError(f"Painel {i + 1}.{j + 1} sem nenhuma viga de apoio.")
+        lados[(i, j)] = ls
+    irregular = bool(secoes_pilar or sem_viga or sem_laje)
     Lx, Ly, Htot = float(xs[-1]), float(ys[-1]), n_pav * pe_direito
     Eci, Ecs = c.Eci_MPa * 1e3, c.Ecs_MPa * 1e3
-    bx, by = pilar
     bw, hv = viga
     psi = PSI[uso]
 
@@ -62,14 +100,14 @@ def edificio(vaos_x: list, vaos_y: list, n_pav: int, pe_direito: float, pilar: t
     Fy = [p["F"] for p in wy["pavimentos"]]
 
     # ---------------------------------------------------------------- pesos por pavimento (para desaprumo e γz)
-    area = Lx * Ly
-    comp_vigas = ny * Lx + nx * Ly
+    area = sum(vaos_x[i] * vaos_y[j] for i, j in paineis)
+    comp_vigas = sum(vaos_x[i] for i, _ in vig_x) + sum(vaos_y[j] for _, j in vig_y)
     P_G = area * (GAMMA_C * t_laje + g_rev) + comp_vigas * (GAMMA_C * bw * (hv - t_laje) + parede) \
-        + nx * ny * GAMMA_C * bx * by * pe_direito
+        + sum(GAMMA_C * a * b * pe_direito for a, b in sec_p.values())
     P_Q = area * q
     # desaprumo (11.3.3.4.1): θ1 = 1/(100√H) entre 1/300 (mín.) e 1/200; θa = θ1·√((1 + 1/n)/2), n = prumadas
     th1 = min(max(1 / (100 * math.sqrt(Htot)), 1 / 300), 1 / 200)
-    n_prum = nx * ny
+    n_prum = len(sec_p)
     tha = th1 * math.sqrt((1 + 1 / n_prum) / 2)
     Fd_des = [tha * (P_G + P_Q)] * n_pav
 
@@ -77,43 +115,40 @@ def edificio(vaos_x: list, vaos_y: list, n_pav: int, pe_direito: float, pilar: t
         m = Model3D("edifício")
         mp, mv = Material("pilar", E * fator_pilar), Material("viga", E * fator_viga)
         md = Material("laje (diafragma)", Ecs)
-        sp = Section3D.rectangle(by, bx)          # h local y (= global x) = bx; b local z (= global y) = by
+        # h local y (= global x) = bx; b local z (= global y) = by
+        sps = {n_: Section3D.rectangle(by, bx) for n_, (bx, by) in sec_p.items()}
         sv = Section3D.rectangle(bw, hv)
         Ad = t_laje * 1.0
         sd = Section3D("diafragma", Ad, 1e-8, 1e-8, 1e-8)
         for k in range(n_pav + 1):
-            for i, x in enumerate(xs):
-                for j, y in enumerate(ys):
-                    m.node(f"N{k}_{i}_{j}", float(x), float(y), k * pe_direito)
-        for i in range(nx):
-            for j in range(ny):
-                m.fixed(f"N0_{i}_{j}")
+            for i, j in (ativos if k else sec_p):
+                m.node(f"N{k}_{i}_{j}", float(xs[i]), float(ys[j]), k * pe_direito)
+        for i, j in sec_p:
+            m.fixed(f"N0_{i}_{j}")
         for k in range(1, n_pav + 1):
-            for i in range(nx):
-                for j in range(ny):
-                    m.element(f"P{k}_{i}_{j}", f"N{k-1}_{i}_{j}", f"N{k}_{i}_{j}", mp, sp)
-            for j in range(ny):
-                for i in range(nx - 1):
-                    m.element(f"VX{k}_{i}_{j}", f"N{k}_{i}_{j}", f"N{k}_{i+1}_{j}", mv, sv)
-            for i in range(nx):
-                for j in range(ny - 1):
-                    m.element(f"VY{k}_{i}_{j}", f"N{k}_{i}_{j}", f"N{k}_{i}_{j+1}", mv, sv)
-            for i in range(nx - 1):
-                for j in range(ny - 1):
+            for i, j in sec_p:
+                m.element(f"P{k}_{i}_{j}", f"N{k-1}_{i}_{j}", f"N{k}_{i}_{j}", mp, sps[(i, j)])
+            for i, j in vig_x:
+                m.element(f"VX{k}_{i}_{j}", f"N{k}_{i}_{j}", f"N{k}_{i+1}_{j}", mv, sv)
+            for i, j in vig_y:
+                m.element(f"VY{k}_{i}_{j}", f"N{k}_{i}_{j}", f"N{k}_{i}_{j+1}", mv, sv)
+            for i, j in paineis:
                     m.element(f"D{k}_{i}_{j}a", f"N{k}_{i}_{j}", f"N{k}_{i+1}_{j+1}", md, sd, kind="truss")
                     m.element(f"D{k}_{i}_{j}b", f"N{k}_{i+1}_{j}", f"N{k}_{i}_{j+1}", md, sd, kind="truss")
         # ---- cargas verticais
         wG = GAMMA_C * t_laje + g_rev
         for k in range(1, n_pav + 1):
-            qx = {(i, j): [0.0, 0.0] for i in range(nx - 1) for j in range(ny)}    # (G, Q) por viga X
-            qy = {(i, j): [0.0, 0.0] for i in range(nx) for j in range(ny - 1)}
-            for i in range(nx - 1):
-                for j in range(ny - 1):
-                    lx, ly = vaos_x[i], vaos_y[j]
-                    for t, w in ((0, wG), (1, q)):
-                        r = _cargas_laje(lx, ly, w)
-                        qx[(i, j)][t] += r["x"]; qx[(i, j + 1)][t] += r["x"]
-                        qy[(i, j)][t] += r["y"]; qy[(i + 1, j)][t] += r["y"]
+            qx = {v: [0.0, 0.0] for v in vig_x}    # (G, Q) por viga X
+            qy = {v: [0.0, 0.0] for v in vig_y}
+            for i, j in paineis:
+                lx, ly = vaos_x[i], vaos_y[j]
+                for t, w in ((0, wG), (1, q)):
+                    r = _cargas_laje(lx, ly, w)
+                    # resultante dos lados sem viga é redistribuída aos lados com viga
+                    recebe = sum(r[d_] * (lx if d_ == "x" else ly) for d_, _ in lados[(i, j)])
+                    fat = w * lx * ly / recebe if recebe else 0.0      # w = 0: sem carga
+                    for d_, v in lados[(i, j)]:
+                        (qx if d_ == "x" else qy)[v][t] += r[d_] * fat
             pp_v = GAMMA_C * bw * (hv - t_laje) + parede
             for (i, j), (g_, q_) in qx.items():
                 m.load_element(f"VX{k}_{i}_{j}", qz=-(g_ + pp_v), system="global", case="G")
@@ -123,18 +158,19 @@ def edificio(vaos_x: list, vaos_y: list, n_pav: int, pe_direito: float, pilar: t
                 m.load_element(f"VY{k}_{i}_{j}", qz=-(g_ + pp_v), system="global", case="G")
                 if q_:
                     m.load_element(f"VY{k}_{i}_{j}", qz=-q_, system="global", case="Q")
-            for i in range(nx):
-                for j in range(ny):
-                    m.load_element(f"P{k}_{i}_{j}", qz=-GAMMA_C * bx * by, system="global", case="G")
+            for (i, j), (bx, by) in sec_p.items():
+                m.load_element(f"P{k}_{i}_{j}", qz=-GAMMA_C * bx * by, system="global", case="G")
         # ---- horizontais: força do pavimento distribuída nos nós + binário da excentricidade
-        nos = [(i, j) for i in range(nx) for j in range(ny)]
-        yc, xc = Ly / 2, Lx / 2
+        nos = ativos
+        yc = float(np.mean([ys[j] for _, j in nos]))          # centro dos nós: garante resultante exata
+        xc = float(np.mean([xs[i] for i, _ in nos]))
         sy2 = sum((ys[j] - yc) ** 2 for i, j in nos)
         sx2 = sum((xs[i] - xc) ** 2 for i, j in nos)
         for k in range(1, n_pav + 1):
             for sgn, suf in ((1, "a"), (-1, "b")):
-                Mt_x = sgn * excentricidade * Ly * Fx[k - 1]
-                Mt_y = sgn * excentricidade * Lx * Fy[k - 1]
+                # resultante no meio da fachada ± excentricidade
+                Mt_x = (Ly / 2 + sgn * excentricidade * Ly - yc) * Fx[k - 1]
+                Mt_y = (Lx / 2 + sgn * excentricidade * Lx - xc) * Fy[k - 1]
                 for i, j in nos:
                     fx = Fx[k - 1] / len(nos) + (Mt_x * (ys[j] - yc) / sy2 if sy2 else 0.0)
                     fy = Fy[k - 1] / len(nos) + (Mt_y * (xs[i] - xc) / sx2 if sx2 else 0.0)
@@ -149,12 +185,17 @@ def edificio(vaos_x: list, vaos_y: list, n_pav: int, pe_direito: float, pilar: t
     m = montar()
     casos = ["G", "Q", "WXa", "WXb", "WYa", "WYb", "DX", "DY"]
     R = {cs: solve3d(m, case=cs) for cs in casos}
-    nos_xy = [(i, j) for i in range(nx) for j in range(ny)]
+    nos_xy = ativos
+    base = list(sec_p)
 
     def desl(res, k, comp):
+        if k == 0:
+            return 0.0
         return float(np.mean([res.displacement(f"N{k}_{i}_{j}")[comp] for i, j in nos_xy]))
 
     def desl_max(res, k, comp):
+        if k == 0:
+            return 0.0
         return float(np.max([abs(res.displacement(f"N{k}_{i}_{j}")[comp]) for i, j in nos_xy]))
 
     # vento × desaprumo (11.3.3.4.1): momentos de tombamento na base
@@ -204,7 +245,7 @@ def edificio(vaos_x: list, vaos_y: list, n_pav: int, pe_direito: float, pilar: t
         return sum(f * R[cs].reaction(no) for cs, f in fac.items() if f)
 
     pilares = []
-    for i, j in nos_xy:
+    for i, j in base:
         no = f"N0_{i}_{j}"
         el = f"P1_{i}_{j}"
         Nk_G = float(R["G"].reaction(no)[2]); Nk_Q = float(R["Q"].reaction(no)[2])
@@ -216,7 +257,7 @@ def edificio(vaos_x: list, vaos_y: list, n_pav: int, pe_direito: float, pilar: t
         # cargas características para fundação: G, Q e o maior acréscimo/alívio pelo vento
         dW = max(abs(float(R[cs].reaction(no)[2])) for cs in ("WXa", "WXb", "WYa", "WYb"))
         Mk_W = max(float(np.hypot(*R[cs].reaction(no)[3:5])) for cs in ("WXa", "WXb", "WYa", "WYb"))
-        pilares.append({"id": f"P{i + 1}.{j + 1}", "i": i, "j": j, "x": float(xs[i]), "y": float(ys[j]),
+        pilares.append({"id": f"P{i + 1}.{j + 1}", "i": i, "j": j, "bx": sec_p[(i, j)][0], "by": sec_p[(i, j)][1], "x": float(xs[i]), "y": float(ys[j]),
                         "Nk_G": Nk_G, "Nk_Q": Nk_Q, "Nk_W": dW, "Mk_W": Mk_W,
                         "Nd_max": max(Nd), "Nd_min": min(Nd), "combo_Nmax": list(combos)[iN],
                         "Mxd_base": max(mxs), "Myd_base": max(mys)})
@@ -232,7 +273,7 @@ def edificio(vaos_x: list, vaos_y: list, n_pav: int, pe_direito: float, pilar: t
                 Mc = sum(f * np.asarray(R[cs].elements[eid].Mz(xsv)) for cs, f in fac.items() if f)
                 Ms.append(Mc)
             Ms = np.array(Ms)
-            out.append({"id": eid, "L": L, "Md_pos": float(max(Ms[:, 3:8].max(), 0)), "Md_neg": float(min(Ms[:, [0, -1]].min(), 0))})
+            out.append({"id": eid, "L": L, "Md_pos": float(max(Ms.max(), 0)), "Md_neg": float(min(Ms.min(), 0))})
         return out
 
     vigas_1 = env_vigas(1)
@@ -252,11 +293,11 @@ def edificio(vaos_x: list, vaos_y: list, n_pav: int, pe_direito: float, pilar: t
 
     # verificação de equilíbrio global (controle)
     def soma_reac(res, comp):
-        return float(sum(res.reaction(f"N0_{i}_{j}")[comp] for i, j in nos_xy))
+        return float(sum(res.reaction(f"N0_{i}_{j}")[comp] for i, j in base))
     ctrl = {"G": soma_reac(R["G"], 2) - (n_pav * P_G), "WX": soma_reac(R["WXa"], 0) + sum(Fx),
             "WY": soma_reac(R["WYa"], 1) + sum(Fy)}
 
-    passos = [Step("Malha", f"{nx} × {ny} pilares; {n_pav} pavimentos", Lx, f"× {Ly:.2f} m; H = {Htot:.2f} m", ""),
+    passos = [Step("Malha", f"{len(sec_p)} pilares; {n_pav} pavimentos; área {area:.0f} m²/pav.", Lx, f"× {Ly:.2f} m; H = {Htot:.2f} m", ""),
               Step("Peso por pavimento G / Q", "lajes + vigas + paredes + pilares", P_G, f"/ {P_Q:.0f} kN", ""),
               Step("Vento total X / Y", "NBR 6123 (fachadas Ly e Lx)", sum(Fx), f"/ {sum(Fy):.0f} kN", "NBR 6123:2023"),
               Step("Excentricidade do vento", f"± {excentricidade:g}·dimensão", excentricidade * Ly, f"m (X) / {excentricidade * Lx:.2f} m (Y)", "NBR 6123 — CONFERIR"),
@@ -272,13 +313,14 @@ def edificio(vaos_x: list, vaos_y: list, n_pav: int, pe_direito: float, pilar: t
     ok = max(gz.values()) <= 1.3 and max(topo.values()) <= lim_topo and max(entre.values()) <= lim_entre
     dim = None
     if dimensionar:
-        dim = _dimensionar(m, R, combos, nx, ny, n_pav, pe_direito, bx, by, bw, hv, c, grupo_pav,
+        dim = _dimensionar(m, R, combos, sec_p, n_pav, pe_direito, bw, hv, c, grupo_pav,
                            cobrimento_viga, cobrimento_pilar, area * n_pav)
         ok = ok and dim["ok"]
     return {"ok": bool(ok), "dim": dim, "gz": gz, "amp": amp, "regra": {k: v[0] for k, v in regra.items()}, "topo": topo,
             "entre": entre, "lim_topo": lim_topo, "lim_entre": lim_entre, "pilares": pilares, "vigas_1": vigas_1,
             "perfil": perfil, "Fx": Fx, "Fy": Fy, "Fdes": Fd_des, "P_G": P_G, "P_Q": P_Q, "controle": ctrl,
-            "xs": xs.tolist(), "ys": ys.tolist(), "n_pav": n_pav, "pe_direito": pe_direito, "combos": list(combos),
+            "xs": xs.tolist(), "ys": ys.tolist(), "irregular": irregular,
+            "vigas_planta": [["X", i, j] for i, j in vig_x] + [["Y", i, j] for i, j in vig_y], "area": area, "n_pav": n_pav, "pe_direito": pe_direito, "combos": list(combos),
             "passos": passos}
 
 
@@ -289,7 +331,7 @@ def _arranjo_pilar(b, h, cob):
     return n(b), n(h)
 
 
-def _dimensionar(m, R, combos, nx, ny, n_pav, pe, bx, by, bw, hv, c, grupo, cob_v, cob_p, area_total):
+def _dimensionar(m, R, combos, sec_p, n_pav, pe, bw, hv, c, grupo, cob_v, cob_p, area_total):
     """Pilares (flexão composta oblíqua + 2ª ordem local, por lance de 'grupo' pavimentos) e vigas (flexão, cortante)
     de todos os pavimentos, a partir das combinações ELU da análise global."""
     from .beam import cortante_modelo1, estribos, flexao_retangular
@@ -307,11 +349,11 @@ def _dimensionar(m, R, combos, nx, ny, n_pav, pe, bx, by, bw, hv, c, grupo, cob_
         return tot
 
     # ---------------- pilares
-    nbx, nby = _arranjo_pilar(bx, by, cob_p)
     cache, pilares, kg_p = {}, [], 0.0
     lances = [list(range(k, min(k + grupo, n_pav + 1))) for k in range(1, n_pav + 1, grupo)]
-    for i in range(nx):
-        for j in range(ny):
+    arranjos = {}
+    for (i, j), (bx, by) in sec_p.items():
+            nbx, nby = arranjos[(i, j)] = _arranjo_pilar(bx, by, cob_p)
             for lan in lances:
                 k = lan[0]                               # pavimento mais baixo do lance governa (maior N)
                 eid = f"P{k}_{i}_{j}"
@@ -328,7 +370,7 @@ def _dimensionar(m, R, combos, nx, ny, n_pav, pe, bx, by, bw, hv, c, grupo, cob_
                 for nome, Nd, Mxt, Mxb, Myt, Myb in {c1[0]: c1, c2[0]: c2}.values():
                     if Nd <= 0:
                         continue
-                    chave = tuple(round(v, 0) for v in (Nd, abs(Mxt), abs(Mxb), abs(Myt), abs(Myb)))
+                    chave = (bx, by) + tuple(round(v, 0) for v in (Nd, abs(Mxt), abs(Mxb), abs(Myt), abs(Myb)))
                     if chave not in cache:
                         cache[chave] = pilar_retangular(Nd, bx, by, pe, pe, c, s, Mx_topo=Mxt, Mx_base=Mxb, My_topo=Myt,
                                                         My_base=Myb, cover_to_bar_center=cob_p + 0.015, n_x=nbx, n_y=nby,
@@ -358,8 +400,8 @@ def _dimensionar(m, R, combos, nx, ny, n_pav, pe, bx, by, bw, hv, c, grupo, cob_
             Ms.append(sum(f * np.asarray(R[cs].elements[eid].Mz(xs)) for cs, f in fac.items() if f))
             Vs.append(sum(f * np.asarray(R[cs].elements[eid].Vy(xs)) for cs, f in fac.items() if f))
         Ms, Vs = np.array(Ms), np.array(Vs)
-        Mp = float(max(Ms[:, 2:9].max(), 0.0))
-        Mn = float(max(-Ms[:, [0, -1]].min(), 0.0))
+        Mp = float(max(Ms.max(), 0.0))                      # todas as seções (viga apoiada em viga)
+        Mn = float(max(-Ms.min(), 0.0))
         Vd = float(np.abs(Vs).max())
         fp = flexao_retangular(Mp, bw, hv, d, c, s) if Mp > 0 else None
         fn = flexao_retangular(Mn, bw, hv, d, c, s) if Mn > 0 else None
@@ -375,4 +417,4 @@ def _dimensionar(m, R, combos, nx, ny, n_pav, pe, bx, by, bw, hv, c, grupo, cob_
         kg_v += (Asp * L + Asn * 0.6 * L + Asw * 2 * (bw + hv) * L) * 7850 * 1.10
     ok = all(p["ok"] for p in pilares) and all(v["ok"] for v in vigas)
     return {"ok": bool(ok), "pilares": pilares, "vigas": vigas, "kg_pilares": kg_p, "kg_vigas": kg_v,
-            "taxa_kg_m2": (kg_p + kg_v) / area_total, "arranjo_pilar": (nbx, nby), "n_calc_pilar": len(cache)}
+            "taxa_kg_m2": (kg_p + kg_v) / area_total, "arranjo_pilar": next(iter(arranjos.values())), "n_calc_pilar": len(cache)}

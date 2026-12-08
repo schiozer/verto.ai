@@ -1,15 +1,15 @@
 # Verto.AI — Roadmap
 
-Atualizado em 05/12/2026. Motor `verto_struct` v0.16.0, 186 testes passando, calculadora com 22 abas.
+Atualizado em 08/12/2026. Motor `verto_struct` v0.17.0, 201 testes passando (10 pulados por dependências opcionais), calculadora com 22 abas de cálculo.
 
 ## Onde estamos
 
 | Peça | Estado |
 |------|--------|
-| Motor (`motor/verto_struct`) | Análise matricial 2D/3D, P-Δ, flambagem, MEF (placa, chapa, casca), dimensionamento NBR 6118 / 8800 / 7190, fundações, vento, estabilidade, elementos especiais, edifício 3D e galpão |
-| Calculadora web | https://claude.ai/artifact/5EJTnb8TnQ3oPGQ8Pux2ea (Python no navegador via Pyodide) |
+| Motor (`motor/verto_struct`) | Análise matricial 2D/3D, P-Δ, flambagem, MEF (placa, chapa, casca), dimensionamento NBR 6118 / 8800 / 7190, fundações, vento, estabilidade, elementos especiais, edifício 3D (inclusive planta irregular), galpão, detalhamento de vigas com DXF, perfis formados a frio |
+| Calculadora web | Funciona pelo **GitHub Pages** (URL a registrar). Versão 0.17.0 no branch `funcionalidades-0.17`, ainda não publicada |
 | Skills | 15 em `skills/` (propostas no claude.ai; salvar é decisão do Fabio) |
-| Itens normativos a conferir | `REVISAO_NORMATIVA.md`, seções 1 a 13 (≈ 90 itens marcados CONFERIR) |
+| Itens normativos a conferir | `REVISAO_NORMATIVA.md`, seções 1 a 16 (≈ 90 itens marcados CONFERIR) |
 
 ### Etapas concluídas
 1. Python + análise matricial 2D (vigas, pórticos, treliças), validação
@@ -28,44 +28,36 @@ Atualizado em 05/12/2026. Motor `verto_struct` v0.16.0, 186 testes passando, cal
 14. Laje nervurada e faixa protendida (cordoalha engraxada)
 15. Galpão em aço (pórtico de alma cheia, 2ª ordem com imperfeições, área efetiva)
 16. Edifício 3D → dimensionamento automático de pilares e vigas
+17. Detalhamento de vigas (ancoragem, decalagem, quadro de ferros) e desenho DXF
+18. Terças e tesouras em perfis formados a frio
+19. Edifício 3D com planta irregular
 
-## Pendências antes de seguir (bloqueantes)
+## Pendências
 
-- [ ] **Confirmar que a calculadora carrega no claude.ai** — abrir o link e ver "Motor pronto ✓". Todas as abas foram
-      testadas só com o motor simulado na página e com o pacote Python isolado (`app/src/test_bundle.py`); nenhuma
-      foi aberta de verdade no navegador. Entre as versões de 03/12 20h e 04/12 21h o pacote estava incompleto
-      (faltavam `combos`, `frame3d`, `membrane`); corrigido e coberto por teste.
-- [ ] **Piloto com o Verto (domingo, 06/12)** — ver roteiro abaixo.
-- [ ] **Revisão normativa pelo Verto** — percorrer `REVISAO_NORMATIVA.md` e marcar cada item: confirmado / corrigir.
-      Prioridade: seções 1 (NBR 6118), 5 e 8 (fundações), 13 (aço) — são as mais usadas.
+- [x] Calculadora carregando no navegador (GitHub Pages).
+- [x] Piloto com o Verto — ele só olhou; sem ajustes registrados.
+- [ ] Publicar a versão 0.17.0 no GitHub Pages.
+- [ ] Revisão normativa pelo Verto (`REVISAO_NORMATIVA.md`), prioridade: seções 1, 5, 8, 13, 14 e 15.
+- [ ] Abrir um DXF gerado no CAD do Verto e ajustar o padrão de desenho.
 
-## Piloto de domingo — roteiro sugerido
-
-1. Abrir a calculadora no computador que o Verto usa; confirmar "Motor pronto ✓".
-2. Escolher 2 ou 3 casos reais já resolvidos por ele (com o resultado do software ou da planilha que usa hoje):
-   uma viga contínua, um pilar, uma sapata ou bloco. Se houver, um prédio pequeno para a aba Edifício 3D.
-3. Para cada caso, anotar: entrada que ele digitou, resultado da calculadora, resultado de referência, diferença,
-   tempo gasto, onde travou ou não entendeu.
-4. Perguntar: o memorial serve para o que ele entrega? Falta alguma aba? Unidades e nomes estão como ele usa?
-5. Trazer as anotações para uma nova sessão — viram a próxima lista de ajustes.
-
-## Próximos passos (backlog, em ordem sugerida)
+## Próximos passos (backlog)
 
 | # | Item | Por quê |
 |---|------|---------|
-| 1 | Ajustes do piloto | Uso real manda nas prioridades |
-| 2 | Correções da revisão normativa | Tirar os "CONFERIR" que o Verto validar ou corrigir |
-| 3 | Terças, tesouras e perfis formados a frio (NBR 14762) | Completa o galpão (hoje só o pórtico) |
-| 4 | Edifício 3D com plantas irregulares | Pilares de seções diferentes, pilares-parede/núcleo, vigas só onde houver, entrada por tabela |
-| 5 | Laje lisa protendida 2D | Faixas de pilares e centrais, punção com protensão |
-| 6 | Vigas: ancoragem, decalagem e detalhamento | Hoje a aba Viga e o Edifício 3D param na armadura necessária |
-| 7 | Desenho de armação (DXF) | Saída para o CAD do Verto |
-| 8 | Ligações metálicas e placas de base | Completa o galpão e estruturas de aço |
-| 9 | Consolo muito curto (atrito-cisalhamento) e viga-parede contínua | Lacunas da etapa 12 |
-| 10 | Recalque por adensamento (argilas) e radier | Lacunas de fundações |
+| 1 | Flambagem distorcional (NBR 14762) | Hoje terça e tesoura não podem ser dadas como verificadas sem ela |
+| 2 | Correções da revisão normativa | Tirar os "CONFERIR" |
+| 3 | Detalhamento das vigas do Edifício 3D | O detalhamento hoje é só na aba Viga |
+| 4 | Laje lisa protendida 2D | Faixas e punção com protensão |
+| 5 | Detalhamento e DXF de pilares e sapatas | Completa o desenho de armação |
+| 6 | Ligações metálicas e placas de base | Completa galpão e tesoura |
+| 7 | Consolo muito curto e viga-parede contínua | Lacunas da etapa 12 |
+| 8 | Recalque por adensamento e radier | Lacunas de fundações |
 
 ## Limitações conhecidas (para não esquecer)
 
+- Terça e tesoura: flambagem distorcional, ligações e seção líquida não verificadas.
+- Edifício irregular: malha ortogonal; núcleo em U/L não é peça única.
+- Detalhamento: mesma largura em todos os apoios na calculadora; emendas de barras > 12 m só avisadas.
 - Pilares: dimensionamento automático do edifício usa 2 combinações por lance (triagem), lance de 2 pavimentos.
 - Vigas no edifício 3D: retangulares (sem mesa colaborante); fissuras e flecha não verificadas ali.
 - Galpão: cpe do vento é entrada; área efetiva segue AISC 360-16 E7 (conferir NBR 8800:2024).
@@ -82,7 +74,7 @@ pip install -e motor            # numpy, scipy (+ opcionais: ifcopenshell, opens
 python3 -m pytest -q motor/tests
 # depois de mudar o motor ou o app:
 python3 app/src/build_bundle.py && python3 app/src/test_bundle.py
-# republicar app/site/index.html e app/site/py_bundle.json no artifact 223ffc21-557f-4593-82b7-8a3ec91f377f
+# republicar app/site/index.html e app/site/py_bundle.json no GitHub Pages
 ```
 
 Regras do projeto: normas ABNT vigentes; nunca inventar coeficiente — quando não verificado no texto oficial, marcar

@@ -158,3 +158,39 @@ he da torção (17.5.1.4.1, Em.1:2026); χ da compressão inalterado na NBR 8800
 | 13.7 | Coeficientes de pressão externa | entrada do engenheiro (tabelas 4 e 5) | calculadora |
 | 11.7 | Espaçamento máximo das barras longitudinais de pilar | ≤ 40 cm entre eixos (18.4.2.2) | `building._arranjo_pilar` |
 | 11.8 | Dimensionamento automático | lance de 2 pavimentos (o inferior governa); triagem de 2 combinações; vigas retangulares | `building._dimensionar` |
+
+## 14. Detalhamento de vigas (NBR 6118:2023)
+
+| # | Item | Valor adotado | Onde |
+|---|------|---------------|------|
+| 14.1 | Comprimento de ancoragem | lb = φ/4·fyd/fbd ≥ 25φ; lb,mín = máx(0,3lb; 10φ; 10 cm) | `detailing.ancoragem` |
+| 14.2 | Situação de aderência | armadura superior em viga com h > 30 cm = má aderência (η2 = 0,7) | `detalhar_viga` |
+| 14.3 | Gancho a 90° | pino 5φ (φ < 20) ou 8φ; ponta 8φ | `gancho` |
+| 14.4 | α = 0,7 com gancho | só se cobrimento ≥ 3φ | `detalhar_viga` |
+| 14.5 | Decalagem | modelo I; al do vão menos solicitado para a viga toda | `decalagem` |
+| 14.6 | Corte das barras | máx(A + lb,nec; B + 10φ) | `_extensao` |
+| 14.7 | Armadura até o apoio | ≥ 1/3 (ou 1/4) de As do vão e ≥ metade das barras | `detalhar_viga` |
+| 14.8 | Traspasse | α0t pela tabela 9.4; l0t,mín = máx(0,3α0t·lb; 15φ; 20 cm) | `traspasse` |
+| 14.9 | Armadura de pele | h > 60 cm: 0,10 % Ac,alma por face, s ≤ 20 cm | `detalhar_viga` |
+
+## 15. Perfis formados a frio (NBR 14762:2010, confirmada em 2023)
+
+| # | Item | Valor adotado | Onde |
+|---|------|---------------|------|
+| 15.1 | Largura efetiva | λp = (b/t)/(0,95√(kE/σ)); limite 0,673 | `largura_efetiva` |
+| 15.2 | Aba com enrijecedor de borda | expressões de Ia, n e k (base AISI) | `_aba_enrijecida` |
+| 15.3 | Compressão global | χ = 0,658^λ0² (λ0 ≤ 1,5) ou 0,877/λ0²; γ = 1,20 | `compressao` |
+| 15.4 | FLT | χ por trechos (0,6 e 1,336); γ = 1,10 | `flexao_x` |
+| 15.5 | Cortante | kv = 5, três faixas de h/t | `cortante` |
+| 15.6 | Momento no eixo fraco | Wy·(Aef/A)·fy/1,10 (aproximação conservadora, não é da norma) | `terca` |
+| 15.7 | Combinações | 1,25G + 1,5Q e 1,0G + 1,4W | `terca`, `tesoura` |
+| 15.8 | Flechas | terça L/180 (G+Q) e L/120 (sucção); tesoura L/250 | `terca`, `tesoura` |
+| 15.9 | **NÃO VERIFICADO** | flambagem distorcional, ligações, seção líquida, web crippling | — |
+
+## 16. Edifício com planta irregular
+
+| # | Item | Valor adotado | Onde |
+|---|------|---------------|------|
+| 16.1 | Vento em planta recortada | fachada do retângulo envolvente | `edificio` |
+| 16.2 | Lado de painel sem viga | carga redistribuída aos lados com viga | `edificio` |
+| 16.3 | Pilar-parede | barra única; efeitos localizados (15.9) não verificados | `edificio` |

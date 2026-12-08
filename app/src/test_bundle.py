@@ -10,6 +10,8 @@ for k, v in bundle.items():
     p.write_text(v, encoding="utf-8")
 perfil = "\n".join(["6 silte arenoso", "8 silte arenoso"] + [f"{n} areia siltosa" for n in range(10, 30, 2)])
 casos = {
+    "terca": dict(bw_mm=150, bf_mm=60, D_mm=20, t_mm=2, aco="ZAR345", vao=5, espac=1.8, incl=10, g=.1, q=.25, w=.6, tirantes=1),
+    "tesoura": dict(vao=12, h_apoio=.5, incl=15, paineis=4, espac=5, g=.15, q=.25, w=.7, bz_bw=100, bz_bf=50, bz_D=17, bz_t=2.65, dg_bw=75, dg_bf=40, dg_D=15, dg_t=2, aco="CF26", Lt_inf=0),
     "viga": dict(vaos=[5, 6], bw=.2, h=.5, fck=25, g=15, q=5, cobrimento=.03, extremos="apoiado", uso="residencial", caa=2),
     "sapata": dict(Nk=1200, Mxk=0, Myk=80, ap=.25, bp=.6, sigma_adm=300, fck=25, cobrimento=.05),
     "bloco": dict(Nd=2100, n=3, Mxd=0, Myd=0, ap=.4, phi_e=.4, e=0, fck=30, Qadm=600),
@@ -26,7 +28,7 @@ casos = {
     "nervurada": dict(tipo="bi", lx=7, ly=6, s_eixo=.6, bw=.12, h=.3, hf=.05, b0="apoiada", b1="apoiada", b2="apoiada", b3="apoiada", g_rev=1.5, q=2, enchimento=0, fck=30, cobrimento=.025, uso="residencial"),
     "protendida": dict(vaos=[8, 8, 8], h=.2, fck=35, g_rev=1.5, q=2, cordoalha="12,7", perdas=15, k_bal=80, uso="residencial"),
     "galpao": dict(L=20, H=6, incl=10, espac=6, comprimento=40, base="rotulada", aco="A572", tipo="soldado", cd=550, cbf=250, ctf=12.5, ctw=8, vd=500, vbf=200, vtf=12.5, vtw=6.3, g_cob=.2, q_cob=.25, g_fech=.1, V0=40, S1=1, categoria=3, grupo=3, c1=.7, c2=-.5, c3=-.9, c4=-.5, c5=-.8, c6=-.8, Ly_col=0, Lb_viga=2.5),
-    "edificio": dict(dim="sim", cob_v=.03, cob_p=.03, vx=[5, 5, 5], vy=[4.5, 4.5], n_pav=8, pe_direito=3, pbx=.25, pby=.6, vb=.2, vh=.55, tl=.12, g_rev=1.5, q=2, parede=6, fck=30, V0=40, Ca_x=1.2, Ca_y=1.2, categoria=4, grupo=2, uso="residencial"),
+    "edificio": dict(pilares_tab="1.1 20x120; 2.2 sem", sem_laje="3.2", sem_viga="", dim="sim", cob_v=.03, cob_p=.03, vx=[5, 5, 5], vy=[4.5, 4.5], n_pav=8, pe_direito=3, pbx=.25, pby=.6, vb=.2, vh=.55, tl=.12, g_rev=1.5, q=2, parede=6, fck=30, V0=40, Ca_x=1.2, Ca_y=1.2, categoria=4, grupo=2, uso="residencial"),
 }
 code = f"""
 import sys, json; sys.path.insert(0, {str(tmp / 'py')!r})

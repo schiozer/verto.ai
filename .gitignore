@@ -3,3 +3,4 @@ __pycache__/
 .pytest_cache/
 examples/saida/
 motor/examples/saida/
+*.egg-info/
