@@ -5,7 +5,9 @@
 Calcula no navegador com o motor `verto_struct` (pasta `app/`).
 
 ## Abas
-Viga contínua, Pilar, Laje (MEF), Punção, Nervurada, Protendida, Sapata, Bloco (2–9 estacas), Divisa, Associada, Estaca (SPT), Recalque (Schmertmann), Edifício 3D, Vento e γz, Galpão em aço, Muro de arrimo, Consolo e dente, Viga-parede, Escada, Reservatório.
+Viga contínua, Pilar, Laje (MEF), Punção, Nervurada, Protendida, Sapata, Bloco (2–9 estacas), Divisa, Associada, Estaca (SPT), Recalque (Schmertmann), Edifício 3D, Vento e γz, Galpão em aço, Muro de arrimo, Consolo e dente, Viga-parede, Escada, Reservatório, Terça, Tesoura.
+
+Novo na 0.17.0: a aba Viga detalha a armadura e gera **DXF**; o Edifício 3D aceita **planta irregular**; Terça e Tesoura usam perfis formados a frio (NBR 14762), sem verificar flambagem distorcional nem ligações.
 
 ## Como usar
 1. Abrir o link e esperar "Motor pronto ✓" (1ª vez: 10–30 s; alguns cálculos com MEF baixam mais ~30 MB).
