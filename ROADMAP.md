@@ -1,5 +1,7 @@
 # Verto.AI — Roadmap
 
+> Fonte da verdade: `docs/contexto/roadmap.md` no GitHub (schiozer/verto.ai). O doc do Project é cópia — editar no git.
+
 Atualizado em 15/12/2026. Motor `verto_struct` v0.18.0, 222 testes passando (10 pulados por dependências opcionais), calculadora com 27 abas de cálculo.
 
 ## Onde estamos

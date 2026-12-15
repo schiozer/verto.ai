@@ -1,6 +1,8 @@
-# Verto.AI — memória do projeto (05/12/2026)
+# Verto.AI — memória do projeto (atualizada em 15/12/2026)
 
-Ponto de partida para continuar o trabalho em outra conta.
+> Fonte da verdade: `docs/contexto/MEMORIA_PROJETO.md` no GitHub (schiozer/verto.ai). O doc do Project é cópia — editar no git.
+
+Ponto de partida para continuar o trabalho (inclusive em outra conta).
 
 ## Objetivo
 Ajudar o Verto, engenheiro, a ganhar produtividade no trabalho com cálculo estrutural.
@@ -8,7 +10,9 @@ Ajudar o Verto, engenheiro, a ganhar produtividade no trabalho com cálculo estr
 ## Memória
 - "Terceira competência" de Engenharia Estrutural Computacional do Verto.AI: nasceu como seis skills modulares (Python, análise matricial, MEF, dimensionamento, integração com softwares, validação), em quatro etapas.
 - Código neste repositório.
-- Pendente: revisão normativa pelo Verto dos itens CONFERIR (NBR 6118, 8800, 7190) e teste do script SAP2000 (ver `REVISAO_NORMATIVA.md`). Seguir adiante enquanto isso.
+- O git é a fonte da verdade; o Project espelha os docs de `docs/contexto/` (regras em `CLAUDE.md`).
+- Calculadora: https://schiozer.github.io/verto.ai/ (versão 0.18.0).
+- Pendente: revisão normativa pelo Verto dos itens CONFERIR (seções 1 a 21) e teste do script SAP2000 (ver `REVISAO_NORMATIVA.md`). Seguir adiante enquanto isso.
 
 ## Preferências de trabalho
 - Comunicação direta e informal.
@@ -22,4 +26,4 @@ Ajudar o Verto, engenheiro, a ganhar produtividade no trabalho com cálculo estr
 - `../../skills/`: skills
 - `../../motor/`, `../../app/`: código
 
-O link da calculadora pertence à conta original. Na outra conta, pode ser preciso compartilhar o acesso ou republicar `app/site/`.
+A calculadora é pública no GitHub Pages; para atualizar, publicar `app/site/` no branch `gh-pages`.
