@@ -129,6 +129,13 @@ def _extensao(x, M_dec, M_cont, M_pico, i_pico, passo, lb_nec, phi_mm):
 
 def _decalar(x, M, al):
     """Envoltória deslocada de al para os dois lados (17.4.2.2c)."""
+    x, M = np.asarray(x, float), np.asarray(M, float)
+    if len(x) > 2 and np.allclose(np.diff(x), x[1] - x[0]):        # malha uniforme: máximo em janela deslizante
+        w = int(math.floor(al / (x[1] - x[0]) + 1e-6))
+        if w <= 0:
+            return M.copy()
+        pad = np.concatenate([np.full(w, -np.inf), M, np.full(w, -np.inf)])
+        return np.lib.stride_tricks.sliding_window_view(pad, 2 * w + 1).max(axis=1)
     return np.array([M[(x >= xi - al - 1e-9) & (x <= xi + al + 1e-9)].max() for xi in x])
 
 
@@ -340,4 +347,140 @@ def detalhar_viga(x, Mmax, Mmin, vaos, Vd_faces, bw: float, h: float, cob: float
             "resumo_peso": resumo, "peso_total": peso, "volume": volume, "vaos": vaos_out, "apoios": apoios_out,
             "geometria": {"bw": bw, "h": h, "cob": cob, "vaos": vaos, "larg": larg, "phi_t": phi_t_mm},
             "diagrama": {"x": xf, "Mp": Mp, "Mn": Mn, "Mp_dec": Mp_dec, "Mn_dec": Mn_dec},
-            "avisos": avisos, "passos": passos}
+            "avisos": list(dict.fromkeys(avisos)), "passos": passos}
+
+
+# ====================================================================== pilares
+def _peso(quadro):
+    resumo = {}
+    for q in quadro:
+        q["total"] = q["quant"] * q["comp"]
+        q["peso"] = q["total"] * bar_area(q["phi"]) * RHO_ACO
+        resumo[q["phi"]] = resumo.get(q["phi"], 0.0) + q["peso"]
+    return resumo, sum(resumo.values())
+
+
+def _estribo_comp(a, b, cob, phi_t_mm):
+    f = phi_t_mm / 1000
+    return math.ceil((2 * (a - 2 * cob) + 2 * (b - 2 * cob) + 2 * max(5 * f, 0.05)) * 100) / 100
+
+
+def detalhar_pilar(b: float, h: float, n_x: int, n_y: int, phi_mm: float, pe_direito: float, c: Concrete, s: Steel,
+                   cob: float = 0.03, n_pav: int = 1, h_viga: float = 0.0, tracionado: bool = False) -> dict:
+    """Armadura de um lance de pilar retangular b (x) × h (y): barras n_x por face paralela a x e n_y por face
+    paralela a y (cantos incluídos), estribos (18.4.3), proteção contra flambagem das barras (18.2.4) e emenda por
+    traspasse no pavimento seguinte (9.5.2.3, barras comprimidas; 9.5.2.2 se houver tração).
+
+    pe_direito: piso a piso; n_pav: pavimentos do lance; h_viga: altura da viga no topo (estribos param nela).
+    """
+    if n_x < 2 or n_y < 2:
+        raise ValueError("Pilar: ao menos 2 barras por face.")
+    phi = phi_mm / 1000
+    n_barras = 2 * n_x + 2 * (n_y - 2)
+    # estribos: φt ≥ 5 mm e ≥ φ/4; s ≤ 20 cm, ≤ menor dimensão, ≤ 12φ (CA-50)  (18.4.3)
+    phi_t = next(p for p in (5.0, 6.3, 8.0, 10.0, 12.5) if p >= max(5.0, phi_mm / 4))
+    s_t = math.floor(min(0.20, min(b, h), 12 * phi) * 100) / 100
+    # traspasse
+    anc = ancoragem(phi_mm, c, s, True)
+    if tracionado:
+        l0 = traspasse(phi_mm, c, s, True, 1, 1, 100.0)
+        ref = "9.5.2.2 (barras tracionadas, 100 % emendadas na mesma seção)"
+    else:
+        l0 = max(anc["lb"], 0.6 * anc["lb"], 15 * phi, 0.20)       # l0c ≥ lb,nec; As,calc = As,ef (a favor da segurança)
+        ref = "9.5.2.3 (barras comprimidas)"
+    l0 = math.ceil(l0 * 100) / 100
+    comp = n_pav * pe_direito + l0
+    # proteção das barras intermediárias: a até 20φt do canto (ou de barra já protegida) — 18.2.4
+    lim = 20 * phi_t / 1000
+    sup, grampos = 0, []                     # grampo liga as barras de faces opostas (protege 2 barras)
+    for n_face, lado, outro in ((n_x, b, h), (n_y, h, b)):
+        if n_face <= 2:
+            continue
+        esp = (lado - 2 * (cob + phi_t / 1000 + phi / 2)) / (n_face - 1)
+        q = sum(1 for k in range(1, n_face - 1) if min(k, n_face - 1 - k) * esp > lim)
+        if q:
+            sup += 2 * q
+            grampos.append((q, outro))
+    n_est = n_pav * (math.ceil((pe_direito - h_viga) / s_t) + 1)
+    avisos = []
+    if sup:
+        avisos.append(f"{sup} barra(s) intermediária(s) a mais de 20φt = {lim * 100:.0f} cm do canto: prever grampos "
+                      f"suplementares φ{phi_t:g} (18.2.4).")
+    if n_barras * bar_area(phi_mm) > 0.04 * b * h:
+        avisos.append("Taxa de armadura acima de 4 % da seção (17.3.5.3.2): aumente a seção.")
+    posicoes = [{"pos": "N1", "tipo": "longitudinal", "n": n_barras, "phi": phi_mm, "comp": comp,
+                 "texto": f"{n_barras} φ{phi_mm:g} C={comp * 100:.0f} (arranque/traspasse {l0 * 100:.0f} cm)"},
+                {"pos": "N2", "tipo": "estribo", "n": n_est, "phi": phi_t, "comp": _estribo_comp(b, h, cob, phi_t),
+                 "texto": f"{n_est} φ{phi_t:g} c/{s_t * 100:.0f}"}]
+    for q, outro in grampos:
+        cg = math.ceil((outro - 2 * cob + 2 * max(5 * phi_t / 1000, 0.05)) * 100) / 100
+        posicoes.append({"pos": f"N{len(posicoes) + 1}", "tipo": "grampo", "n": q * n_est, "phi": phi_t, "comp": cg,
+                         "texto": f"{q} grampo(s) φ{phi_t:g} por estribo, c/{s_t * 100:.0f}"})
+    quadro = [{"pos": p["pos"], "phi": p["phi"], "quant": p["n"], "comp": p["comp"]} for p in posicoes]
+    resumo, peso = _peso(quadro)
+    passos = [Step("Barras longitudinais", f"{n_x} por face em x, {n_y} por face em y", n_barras, f"φ{phi_mm:g}", "18.4.2"),
+              Step("Estribo φt", "≥ máx(5 mm; φ/4)", phi_t, "mm", "18.4.3"),
+              Step("Espaçamento dos estribos", "≤ mín(20 cm; menor dimensão; 12φ CA-50)", s_t * 100, "cm", "18.4.3"),
+              Step("Traspasse", "l0 ≥ lb; ≥ 15φ; ≥ 20 cm" if not tracionado else "α0t·lb,nec", l0 * 100, "cm", ref),
+              Step("Peso de aço do lance", "Σ comprimento × massa linear", peso, "kg", "")]
+    return {"b": b, "h": h, "cob": cob, "n_x": n_x, "n_y": n_y, "phi": phi_mm, "phi_t": phi_t, "s_t": s_t, "l0": l0,
+            "pe_direito": pe_direito, "n_pav": n_pav, "h_viga": h_viga, "posicoes": posicoes, "quadro": quadro,
+            "peso_total": peso, "resumo_peso": resumo, "suplementares": sup, "avisos": avisos, "passos": passos}
+
+
+# ====================================================================== sapatas
+def detalhar_sapata(A: float, B: float, h: float, h0: float, As_x: float, As_y: float, ap: float, bp: float,
+                    c: Concrete, s: Steel, cob: float = 0.05, pilar: dict | None = None) -> dict:
+    """Armadura de sapata isolada A (x) × B (y): malha inferior de face a face com ganchos nas extremidades
+    (22.6.4.1.1), espaçamento 10–20 cm; arranque do pilar (esperas) ancorado na sapata.
+
+    As_x: área [m²] das barras paralelas a x (distribuídas na largura B); As_y idem para y.
+    pilar: {"n": barras, "phi": mm, "l0": traspasse [m]} para desenhar e quantificar as esperas.
+    """
+    posicoes, avisos = [], []
+    for nome, As, comp_dir, larg in (("x", As_x, A, B), ("y", As_y, B, A)):
+        esc = None
+        for phi in (8.0, 10.0, 12.5, 16.0, 20.0, 25.0):
+            n = max(math.ceil(As / bar_area(phi) - 1e-9), 2)
+            esp = (larg - 2 * cob) / max(n - 1, 1)
+            if esp > 0.20:
+                n = math.ceil((larg - 2 * cob) / 0.20) + 1
+                esp = (larg - 2 * cob) / (n - 1)
+            if esp >= 0.10 - 1e-9:
+                esc = (phi, n, esp)
+                break
+        if esc is None:
+            raise ValueError(f"Armadura {nome} da sapata não cabe com espaçamento ≥ 10 cm: aumente a altura.")
+        phi, n, esp = esc
+        gk = gancho(phi)
+        ponta = max(gk["ponta"], min(h0 - 2 * cob, 0.30))
+        reto = comp_dir - 2 * cob
+        comp = math.ceil((reto + 2 * ponta) * 100) / 100
+        posicoes.append({"pos": f"N{len(posicoes) + 1}", "tipo": f"malha {nome}", "dir": nome, "n": n, "phi": phi,
+                         "esp": esp, "reto": reto, "ponta": ponta, "comp": comp,
+                         "texto": f"{n} φ{phi:g} c/{math.floor(esp * 100):.0f} C={comp * 100:.0f}"})
+    if pilar:
+        phi_p = pilar["phi"]
+        anc = ancoragem(phi_p, c, s, True)
+        dentro = h - cob - posicoes[0]["phi"] / 1000 - posicoes[1]["phi"] / 1000
+        pe = max(0.20, 0.15 + 8 * phi_p / 1000)                     # pé horizontal sobre a malha
+        if dentro < 0.6 * anc["lb"]:
+            avisos.append(f"Altura útil para ancorar as esperas φ{phi_p:g} ({dentro * 100:.0f} cm) menor que "
+                          f"0,6·lb = {0.6 * anc['lb'] * 100:.0f} cm: aumente h ou use bitola menor (CONFERIR).")
+        comp = math.ceil((dentro + pilar["l0"] + pe) * 100) / 100
+        posicoes.append({"pos": f"N{len(posicoes) + 1}", "tipo": "espera", "n": pilar["n"], "phi": phi_p, "comp": comp,
+                         "dentro": dentro, "pe": pe, "acima": pilar["l0"],
+                         "texto": f"{pilar['n']} φ{phi_p:g} C={comp * 100:.0f} (esperas do pilar)"})
+        nt = 3
+        phi_t = pilar.get("phi_t", 5.0)
+        posicoes.append({"pos": f"N{len(posicoes) + 1}", "tipo": "estribo de arranque", "n": nt, "phi": phi_t,
+                         "comp": _estribo_comp(ap, bp, 0.03, phi_t), "texto": f"{nt} φ{phi_t:g} dentro da sapata"})
+    quadro = [{"pos": p["pos"], "phi": p["phi"], "quant": p["n"], "comp": p["comp"]} for p in posicoes]
+    resumo, peso = _peso(quadro)
+    vol = A * B * h0 + (h - h0) / 3 * (A * B + ap * bp + math.sqrt(A * B * ap * bp)) if h > h0 else A * B * h
+    passos = [Step(f"Malha {p['dir']}", p["texto"], p["n"] * bar_area(p["phi"]) * 1e4, "cm² efetiva", "22.6.4.1.1")
+              for p in posicoes if "dir" in p]
+    passos += [Step("Peso de aço", "Σ comprimento × massa linear", peso, "kg", ""),
+               Step("Volume de concreto (tronco de pirâmide)", "A·B·h0 + troncos", vol, "m³", "")]
+    return {"A": A, "B": B, "h": h, "h0": h0, "ap": ap, "bp": bp, "cob": cob, "posicoes": posicoes, "quadro": quadro,
+            "peso_total": peso, "resumo_peso": resumo, "volume": vol, "avisos": avisos, "passos": passos}

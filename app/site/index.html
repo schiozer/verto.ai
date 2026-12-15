@@ -37,7 +37,7 @@ nav a:focus-visible{outline:3px solid #fff;outline-offset:-3px}
   <div class="top"><h1>Calculadora estrutural</h1><div id="engine" role="status">Preparando o motor de cálculo…</div></div>
   <nav aria-label="Elementos">
     <a href="#viga" data-t="viga">Viga contínua</a><a href="#pilar" data-t="pilar">Pilar</a>
-    <a href="#laje" data-t="laje">Laje</a><a href="#puncao" data-t="puncao">Punção</a><a href="#nervurada" data-t="nervurada">Nervurada</a><a href="#protendida" data-t="protendida">Protendida</a><a href="#sapata" data-t="sapata">Sapata</a><a href="#bloco" data-t="bloco">Bloco</a><a href="#divisa" data-t="divisa">Divisa</a><a href="#associada" data-t="associada">Associada</a><a href="#estaca" data-t="estaca">Estaca</a><a href="#recalque" data-t="recalque">Recalque</a><a href="#edificio" data-t="edificio">Edifício 3D</a><a href="#vento" data-t="vento">Vento e γz</a><a href="#galpao" data-t="galpao">Galpão em aço</a><a href="#terca" data-t="terca">Terça</a><a href="#tesoura" data-t="tesoura">Tesoura</a><a href="#muro" data-t="muro">Muro de arrimo</a><a href="#consolo" data-t="consolo">Consolo e dente</a><a href="#vigaparede" data-t="vigaparede">Viga-parede</a><a href="#escada" data-t="escada">Escada</a><a href="#reservatorio" data-t="reservatorio">Reservatório</a><a href="#sobre" data-t="sobre">Sobre</a>
+    <a href="#laje" data-t="laje">Laje</a><a href="#puncao" data-t="puncao">Punção</a><a href="#nervurada" data-t="nervurada">Nervurada</a><a href="#protendida" data-t="protendida">Protendida</a><a href="#lajelisa" data-t="lajelisa">Laje lisa</a><a href="#sapata" data-t="sapata">Sapata</a><a href="#bloco" data-t="bloco">Bloco</a><a href="#divisa" data-t="divisa">Divisa</a><a href="#associada" data-t="associada">Associada</a><a href="#estaca" data-t="estaca">Estaca</a><a href="#recalque" data-t="recalque">Recalque</a><a href="#adensamento" data-t="adensamento">Adensamento</a><a href="#radier" data-t="radier">Radier</a><a href="#edificio" data-t="edificio">Edifício 3D</a><a href="#vento" data-t="vento">Vento e γz</a><a href="#galpao" data-t="galpao">Galpão em aço</a><a href="#terca" data-t="terca">Terça</a><a href="#tesoura" data-t="tesoura">Tesoura</a><a href="#ligacao" data-t="ligacao">Ligação</a><a href="#placabase" data-t="placabase">Placa de base</a><a href="#muro" data-t="muro">Muro de arrimo</a><a href="#consolo" data-t="consolo">Consolo e dente</a><a href="#vigaparede" data-t="vigaparede">Viga-parede</a><a href="#escada" data-t="escada">Escada</a><a href="#reservatorio" data-t="reservatorio">Reservatório</a><a href="#sobre" data-t="sobre">Sobre</a>
   </nav>
 </header>
 
@@ -132,6 +132,10 @@ details summary{cursor:pointer;font-weight:600;font-size:17px;min-height:32px}
       <div class="row2"><label class="f"><span>Barras na face b (nx)</span><input name="nx" value="2" inputmode="numeric"></label>
       <label class="f"><span>Barras na face h (ny)</span><input name="ny" value="4" inputmode="numeric"></label></div>
       <label class="f"><span>Método de 2ª ordem</span><select name="metodo"><option value="curvatura">Curvatura aproximada</option><option value="kappa">Rigidez κ aproximada</option></select></label>
+      <h3>Detalhamento</h3>
+      <div class="row2"><label class="f"><span>Piso a piso (m)</span><input name="pe" value="2,9" inputmode="decimal"></label>
+      <label class="f"><span>Pavimentos no lance</span><input name="n_pav" value="1" inputmode="numeric"></label></div>
+      <label class="f"><span>Altura da viga no topo (cm)</span><input name="h_viga" value="50" inputmode="decimal"></label>
       <button type="submit">Calcular pilar</button>
       <p class="hint">Curvatura dupla: momentos de topo e base com sinais opostos. λ até 90.</p>
     </form>
@@ -197,7 +201,8 @@ details summary{cursor:pointer;font-weight:600;font-size:17px;min-height:32px}
       <label class="f"><span>Pilar bp (cm) — y</span><input name="bp" value="60" inputmode="decimal"></label></div>
       <div class="row2"><label class="f"><span>σadm do solo (kPa)</span><input name="sigma_adm" value="300" inputmode="decimal"></label>
       <label class="f"><span>fck (MPa)</span><input name="fck" value="25" inputmode="decimal"></label></div>
-      <label class="f"><span>Cobrimento (cm)</span><input name="cobrimento" value="5" inputmode="decimal"></label>
+      <div class="row2"><label class="f"><span>Cobrimento (cm)</span><input name="cobrimento" value="5" inputmode="decimal"></label>
+      <label class="f"><span>Esperas do pilar (vazio = sem)</span><input name="esperas" value="8 φ16"></label></div>
       <button type="submit">Calcular sapata</button>
       <p class="hint">Esforços característicos (serviço). Peso próprio estimado em +5 %. 100 kPa ≈ 1 kgf/cm².</p>
     </form>
@@ -446,7 +451,7 @@ details summary{cursor:pointer;font-weight:600;font-size:17px;min-height:32px}
       <label class="f"><span>Pilar — dimensão na direção de a (cm)</span><input name="larg_pilar" value="40" inputmode="decimal"></label></div>
       <label class="f"><span>fck (MPa)</span><input name="fck" value="30" inputmode="decimal"></label>
       <button type="submit">Calcular</button>
-      <p class="hint">Bielas e tirantes para 0,5 ≤ a/d ≤ 1,0. No dente, h e d são do próprio dente.</p>
+      <p class="hint">Bielas e tirantes para 0,5 ≤ a/d ≤ 1,0; atrito-cisalhamento (NBR 9062) para a/d &lt; 0,5. No dente, h e d são do próprio dente.</p>
     </form>
     <div class="res" id="r-consolo"><div class="empty">O modelo de bielas e tirantes, o tirante, a costura e as tensões aparecem aqui.</div></div>
   </div>
@@ -455,7 +460,8 @@ details summary{cursor:pointer;font-weight:600;font-size:17px;min-height:32px}
 <section class="band" id="t-vigaparede" hidden>
   <div class="grid">
     <form data-calc="vigaparede">
-      <h2>Viga-parede biapoiada</h2>
+      <h2>Viga-parede (biapoiada ou contínua)</h2>
+      <label class="f"><span>Número de vãos (iguais)</span><select name="n_vaos"><option value="1">1 — biapoiada</option><option value="2">2 vãos</option><option value="3">3 vãos</option><option value="4">4 vãos</option></select></label>
       <div class="row2"><label class="f"><span>Vão teórico l (m)</span><input name="l" value="5" inputmode="decimal"></label>
       <label class="f"><span>Altura h (m)</span><input name="h" value="4" inputmode="decimal"></label></div>
       <div class="row2"><label class="f"><span>Espessura b (cm)</span><input name="b" value="20" inputmode="decimal"></label>
@@ -603,7 +609,7 @@ details summary{cursor:pointer;font-weight:600;font-size:17px;min-height:32px}
       <div class="row2"><label class="f"><span>Inclinação (%)</span><input name="incl" value="10" inputmode="decimal"></label><label class="f"><span>Sucção líquida do vento (kN/m²)</span><input name="w" value="0,6" inputmode="decimal"></label></div>
       <div class="row2"><label class="f"><span>Telhas + acessórios (kN/m²)</span><input name="g" value="0,1" inputmode="decimal"></label><label class="f"><span>Sobrecarga (kN/m²)</span><input name="q" value="0,25" inputmode="decimal"></label></div>
       <button type="submit">Verificar terça</button>
-      <p class="hint">Biapoiada, NBR 14762. Sucção líquida = (cpe − cpi)·q do vento, informada pelo engenheiro. Flambagem distorcional não verificada.</p>
+      <p class="hint">Biapoiada, NBR 14762. Sucção líquida = (cpe − cpi)·q do vento, informada pelo engenheiro. Distorcional por faixas finitas, sem a restrição das telhas.</p>
     </form>
     <div class="res" id="r-terca"><div class="empty">A utilização, as flechas e o peso aparecem aqui.</div></div>
   </div>
@@ -626,17 +632,140 @@ details summary{cursor:pointer;font-weight:600;font-size:17px;min-height:32px}
       <div class="row2"><label class="f"><span>Telhas + acessórios (kN/m²)</span><input name="g" value="0,1" inputmode="decimal"></label><label class="f"><span>Sobrecarga (kN/m²)</span><input name="q" value="0,25" inputmode="decimal"></label></div>
       <div class="row2"><label class="f"><span>Sucção líquida do vento (kN/m²)</span><input name="w" value="0,7" inputmode="decimal"></label><label class="f"><span>Travamento do banzo inferior (m; 0 = painel)</span><input name="Lt_inf" value="3" inputmode="decimal"></label></div>
       <button type="submit">Calcular tesoura</button>
-      <p class="hint">Biapoiada, cargas nos nós. Flambagem distorcional e ligações não verificadas.</p>
+      <p class="hint">Biapoiada, cargas nos nós. Distorcional por faixas finitas; ligações na aba Ligação.</p>
     </form>
     <div class="res" id="r-tesoura"><div class="empty">A treliça, a utilização por grupo de barras e a flecha aparecem aqui.</div></div>
   </div>
 </section>
 
+<section class="band" id="t-lajelisa" hidden>
+  <div class="grid">
+    <form data-calc="lajelisa">
+      <h2>Laje lisa protendida (sem vigas)</h2>
+      <div class="row2"><label class="f"><span>Vãos em X (m)</span><input name="vx" value="7,5; 7,5; 7,5" inputmode="decimal"></label>
+      <label class="f"><span>Vãos em Y (m)</span><input name="vy" value="7; 7" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Espessura h (cm)</span><input name="h" value="24" inputmode="decimal"></label>
+      <label class="f"><span>fck (MPa)</span><input name="fck" value="35" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Pilar c1 em X (cm)</span><input name="c1" value="40" inputmode="decimal"></label>
+      <label class="f"><span>Pilar c2 em Y (cm)</span><input name="c2" value="60" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Revestimento (kN/m²)</span><input name="g_rev" value="1,5" inputmode="decimal"></label>
+      <label class="f"><span>Sobrecarga q (kN/m²)</span><input name="q" value="2" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Cordoalha CP 190 RB</span><select name="cordoalha"><option value="12,7">φ 12,7 mm</option><option value="15,2">φ 15,2 mm</option></select></label>
+      <label class="f"><span>Perdas totais (%)</span><input name="perdas" value="15" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Carga permanente a equilibrar (%)</span><input name="k_bal" value="80" inputmode="decimal"></label>
+      <label class="f"><span>Uso</span><select name="uso"><option value="residencial">Residencial</option><option value="comercial">Comercial</option></select></label></div>
+      <button type="submit">Calcular laje lisa</button>
+      <p class="hint">Pilares em todos os cruzamentos. Cabos concentrados sobre as linhas de pilares em X e distribuídos em Y. Na 1ª vez baixa ~30 MB (SciPy).</p>
+    </form>
+    <div class="res" id="r-lajelisa"><div class="empty">Cabos, armadura passiva por faixa, punção nos pilares e flecha aparecem aqui.</div></div>
+  </div>
+</section>
+
+<section class="band" id="t-adensamento" hidden>
+  <div class="grid">
+    <form data-calc="adensamento">
+      <h2>Recalque por adensamento (argila)</h2>
+      <div class="row2"><label class="f"><span>Largura B (m)</span><input name="B" value="3" inputmode="decimal"></label>
+      <label class="f"><span>Comprimento L (m)</span><input name="L" value="3" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Tensão aplicada q (kPa)</span><input name="q" value="150" inputmode="decimal"></label>
+      <label class="f"><span>Cota de apoio Df (m)</span><input name="Df" value="1,5" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Nível d'água (m)</span><input name="NA" value="2" inputmode="decimal"></label>
+      <label class="f"><span>Drenagem da argila</span><select name="drenagem"><option value="dupla">Dupla (areia acima e abaixo)</option><option value="simples">Simples</option></select></label></div>
+      <label class="f"><span>Camadas, de cima para baixo (uma por linha)</span><textarea name="camadas" rows="5">2 18 areia
+6 16 argila 1,2 0,6 0,08 1 2
+5 20 areia</textarea></label>
+      <label class="f"><span>Recalque admissível (mm; 0 = não verificar)</span><input name="lim" value="0" inputmode="decimal"></label>
+      <button type="submit">Calcular adensamento</button>
+      <p class="hint">Areia: “espessura γ areia”. Argila: “espessura γ argila e0 Cc Cr OCR cv” (γ em kN/m³, cv em m²/ano). Abaixo do NA use γ saturado.</p>
+    </form>
+    <div class="res" id="r-adensamento"><div class="empty">O recalque final e a evolução no tempo aparecem aqui.</div></div>
+  </div>
+</section>
+
+<section class="band" id="t-radier" hidden>
+  <div class="grid">
+    <form data-calc="radier">
+      <h2>Radier liso</h2>
+      <div class="row2"><label class="f"><span>Lx (m)</span><input name="Lx" value="11,2" inputmode="decimal"></label>
+      <label class="f"><span>Ly (m)</span><input name="Ly" value="11,2" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Espessura h (cm)</span><input name="h" value="60" inputmode="decimal"></label>
+      <label class="f"><span>fck (MPa)</span><input name="fck" value="30" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Coef. de reação k (kN/m³)</span><input name="k" value="20000" inputmode="decimal"></label>
+      <label class="f"><span>σadm do solo (kPa)</span><input name="sigma_adm" value="150" inputmode="decimal"></label></div>
+      <label class="f"><span>Cobrimento (cm)</span><input name="cobrimento" value="4" inputmode="decimal"></label>
+      <label class="f"><span>Pilares: x y c1 c2 G Q (m, m, cm, cm, kN, kN)</span><textarea name="pilares_txt" rows="6">0,6 0,6 30 30 600 200
+5,6 0,6 30 30 900 300
+10,6 0,6 30 30 600 200
+0,6 5,6 30 30 900 300
+5,6 5,6 40 40 1400 450
+10,6 5,6 30 30 900 300
+0,6 10,6 30 30 600 200
+5,6 10,6 30 30 900 300
+10,6 10,6 30 30 600 200</textarea></label>
+      <button type="submit">Calcular radier</button>
+      <p class="hint">Cargas de serviço. k vem do estudo geotécnico. Na 1ª vez baixa ~30 MB (SciPy).</p>
+    </form>
+    <div class="res" id="r-radier"><div class="empty">Pressões no solo, recalques, armaduras e punção aparecem aqui.</div></div>
+  </div>
+</section>
+
+<section class="band" id="t-ligacao" hidden>
+  <div class="grid">
+    <form data-calc="ligacao">
+      <h2>Ligação viga–pilar com chapa simples</h2>
+      <label class="f"><span>Vd — cortante de cálculo (kN)</span><input name="Vd" value="150" inputmode="decimal"></label>
+      <div class="row2"><label class="f"><span>Parafusos (1 coluna)</span><input name="nb" value="3" inputmode="numeric"></label>
+      <label class="f"><span>Diâmetro (mm)</span><select name="db"><option value="12,7">12,7 (1/2")</option><option value="16">16 (5/8")</option><option value="19" selected>19 (3/4")</option><option value="22">22 (7/8")</option><option value="25,4">25,4 (1")</option></select></label></div>
+      <div class="row2"><label class="f"><span>Classe</span><select name="classe"><option>A325</option><option>A307</option><option>A490</option><option>ISO 8.8</option><option>ISO 10.9</option></select></label>
+      <label class="f"><span>Rosca no plano de corte?</span><select name="rosca"><option value="sim">Sim</option><option value="nao">Não</option></select></label></div>
+      <div class="row2"><label class="f"><span>Chapa: espessura (mm)</span><input name="tch" value="8" inputmode="decimal"></label>
+      <label class="f"><span>Chapa: altura (mm)</span><input name="hch" value="230" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Aço da chapa</span><select name="aco_ch"><option>A36</option><option>A572 Gr50</option></select></label>
+      <label class="f"><span>Aço da viga</span><select name="aco_viga"><option>A572 Gr50</option><option>A36</option></select></label></div>
+      <div class="row2"><label class="f"><span>Alma da viga tw (mm)</span><input name="tw" value="6,3" inputmode="decimal"></label>
+      <label class="f"><span>Entre furos (mm)</span><input name="s_b" value="75" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Furo à borda vertical (mm)</span><input name="ev" value="40" inputmode="decimal"></label>
+      <label class="f"><span>Furo à borda horizontal (mm)</span><input name="eh" value="40" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Perna do filete (mm)</span><input name="perna" value="6" inputmode="decimal"></label>
+      <label class="f"><span>Eletrodo</span><select name="eletrodo"><option>E70</option><option>E60</option></select></label></div>
+      <button type="submit">Verificar ligação</button>
+      <p class="hint">Ligação flexível: chapa soldada no pilar (2 filetes) e parafusada na alma da viga. NBR 8800.</p>
+    </form>
+    <div class="res" id="r-ligacao"><div class="empty">A utilização de parafusos, chapa e solda aparece aqui.</div></div>
+  </div>
+</section>
+
+<section class="band" id="t-placabase" hidden>
+  <div class="grid">
+    <form data-calc="placabase">
+      <h2>Placa de base de pilar</h2>
+      <div class="row2"><label class="f"><span>Nd — compressão (kN)</span><input name="Nd" value="800" inputmode="decimal"></label>
+      <label class="f"><span>Md (kN·m)</span><input name="Md" value="60" inputmode="decimal"></label></div>
+      <label class="f"><span>Vd — cortante (kN)</span><input name="Vd" value="40" inputmode="decimal"></label>
+      <div class="row2"><label class="f"><span>Perfil: altura d (mm)</span><input name="dp" value="300" inputmode="decimal"></label>
+      <label class="f"><span>Perfil: mesa bf (mm)</span><input name="bfp" value="200" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Placa N (mm, direção de d)</span><input name="Np" value="450" inputmode="decimal"></label>
+      <label class="f"><span>Placa B (mm)</span><input name="Bp" value="350" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Aço da placa</span><select name="aco_placa"><option>A36</option><option>A572 Gr50</option></select></label>
+      <label class="f"><span>fck da base (MPa)</span><input name="fck" value="25" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Chumbadores por lado</span><input name="nch" value="2" inputmode="numeric"></label>
+      <label class="f"><span>Diâmetro (mm)</span><input name="dch" value="25" inputmode="decimal"></label></div>
+      <div class="row2"><label class="f"><span>Material</span><select name="chumbador"><option>ASTM F1554 Gr36</option><option>ASTM F1554 Gr55</option><option>SAE 1020</option></select></label>
+      <label class="f"><span>Centro → chumbadores (mm; 0 = N/2 − 50)</span><input name="fch" value="0" inputmode="decimal"></label></div>
+      <label class="f"><span>A2/A1 (área do apoio / área da placa)</span><input name="A2A1" value="1" inputmode="decimal"></label>
+      <button type="submit">Verificar placa de base</button>
+      <p class="hint">Método do AISC Design Guide 1 com resistências da NBR 8800. Ancoragem dos chumbadores no concreto não verificada.</p>
+    </form>
+    <div class="res" id="r-placabase"><div class="empty">Pressão no concreto, espessura da placa e chumbadores aparecem aqui.</div></div>
+  </div>
+</section>
+
 <section class="band" id="t-sobre" hidden>
+
   <div style="max-width:70ch;display:grid;gap:12px">
     <h2>Sobre esta calculadora</h2>
-    <p>Os cálculos usam o motor <b>verto_struct</b> (repositório schiozer/verto.ai), o mesmo validado por 211 testes automáticos contra soluções clássicas e outros programas. Ele roda dentro do seu navegador: nada é enviado para fora.</p>
-    <p>Normas de referência: ABNT NBR 6118:2023 + Emenda 1:2026 e, nas fundações, NBR 6122:2022 (com Blévot, CEB-70, Schmertmann e Teixeira & Godoy); NBR 14762:2010 nos perfis formados a frio; no vento, NBR 6123:2023, com os métodos de Blévot, Aoki-Velloso e Décourt-Quaresma. Alguns itens aguardam conferência no texto oficial (cortante modelo I, flecha, tabela 11.1, punção de borda/canto, tabela 19.1) — ver REVISAO_NORMATIVA.md no repositório.</p>
+    <p>Os cálculos usam o motor <b>verto_struct</b> (repositório schiozer/verto.ai), o mesmo validado por 232 testes automáticos contra soluções clássicas e outros programas. Ele roda dentro do seu navegador: nada é enviado para fora.</p>
+    <p>Normas de referência: ABNT NBR 6118:2023 + Emenda 1:2026 e, nas fundações, NBR 6122:2022 (com Blévot, CEB-70, Schmertmann e Teixeira & Godoy); NBR 14762:2010 nos perfis formados a frio (distorcional por faixas finitas); NBR 8800 nas ligações e placas de base; no vento, NBR 6123:2023, com os métodos de Blévot, Aoki-Velloso e Décourt-Quaresma. Alguns itens aguardam conferência no texto oficial (cortante modelo I, flecha, tabela 11.1, punção de borda/canto, tabela 19.1) — ver REVISAO_NORMATIVA.md no repositório.</p>
     <p><b>Os resultados são estudo preliminar / pré-dimensionamento</b> e não substituem o projeto assinado por engenheiro habilitado, com ART.</p>
   </div>
 </section>
@@ -672,7 +801,7 @@ self.onmessage = async (e) => {
       py.runPython("import sys; sys.path.insert(0, '/home/pyodide/py'); import verto_app");
       self.postMessage({type: "ready"});
     } else if (m.type === "run") {
-      if ((m.nome === "laje" || m.nome === "reservatorio" || m.nome === "vigaparede" || m.nome === "nervurada") && !scipy) {
+      if (["laje", "reservatorio", "vigaparede", "nervurada", "lajelisa", "radier"].includes(m.nome) && !scipy) {
         self.postMessage({type: "progress", msg: "Baixando SciPy para o cálculo por elementos finitos (só na 1ª vez)…"});
         await py.loadPackage(["scipy"]);
         scipy = true;
@@ -712,7 +841,7 @@ function calc(nome, payload) {
 }
 
 /* ---------------- abas ---------------- */
-const TABS = ["viga", "pilar", "laje", "puncao", "nervurada", "protendida", "sapata", "bloco", "divisa", "associada", "estaca", "recalque", "edificio", "vento", "galpao", "terca", "tesoura", "muro", "consolo", "vigaparede", "escada", "reservatorio", "sobre"];
+const TABS = ["viga", "pilar", "laje", "puncao", "nervurada", "protendida", "lajelisa", "sapata", "bloco", "divisa", "associada", "estaca", "recalque", "adensamento", "radier", "edificio", "vento", "galpao", "terca", "tesoura", "ligacao", "placabase", "muro", "consolo", "vigaparede", "escada", "reservatorio", "sobre"];
 function route() {
   const t = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "viga";
   TABS.forEach(x => { $("#t-" + x).hidden = x !== t; });
@@ -729,20 +858,25 @@ document.querySelectorAll("form[data-calc]").forEach(f => {
 });
 
 /* ---------------- montagem dos dados ---------------- */
-const CM = ["bw", "h", "cobrimento", "b", "c1", "c2", "d", "ap", "bp", "phi_e", "e", "D", "pb", "ph", "vb", "vh", "espelho", "piso", "hp", "hf", "ht", "p1x", "p1y", "p2x", "p2y", "folga", "t_topo", "t_base", "c_apoio", "larg_pilar", "pbx", "pby", "tl", "s_eixo", "cob_v", "cob_p", "larg_apoio"];
+const CM = ["h_viga", "bw", "h", "cobrimento", "b", "c1", "c2", "d", "ap", "bp", "phi_e", "e", "D", "pb", "ph", "vb", "vh", "espelho", "piso", "hp", "hf", "ht", "p1x", "p1y", "p2x", "p2y", "folga", "t_topo", "t_base", "c_apoio", "larg_pilar", "pbx", "pby", "tl", "s_eixo", "cob_v", "cob_p", "larg_apoio"];
+/* exceções por aba: nomes iguais com unidades diferentes (rótulo em m ou coeficiente, ou cm fora da lista) */
+const CM_ABA = {laje: {nao: ["b"]}, vigaparede: {nao: ["h"]}, reservatorio: {nao: ["b"]}, galpao: {nao: ["c1", "c2"]},
+  consolo: {sim: ["a"]}, muro: {sim: ["hs"]}};
 function payload(f) {
   const k = f.dataset.calc, raw = Object.fromEntries(new FormData(f).entries()), p = {};
   for (const [n, v] of Object.entries(raw)) {
-    if (["extremos", "uso", "metodo", "b0", "b1", "b2", "b3", "tipo", "perfil", "tampa", "Hd", "cordoalha", "aco", "base", "dim", "pilares_tab", "sem_viga", "sem_laje"].includes(n)) { p[n] = v; continue; }
+    if (["extremos", "uso", "metodo", "b0", "b1", "b2", "b3", "tipo", "perfil", "tampa", "Hd", "cordoalha", "aco", "base", "dim", "pilares_tab", "sem_viga", "sem_laje", "esperas", "camadas", "pilares_txt", "classe", "aco_ch", "aco_viga", "eletrodo", "rosca", "chumbador", "aco_placa", "drenagem"].includes(n)) { p[n] = v; continue; }
     if (n === "vaos" || n === "vx" || n === "vy") { p[n] = v.split(/[;\s]+/).filter(Boolean).map(num); continue; }
     let x = num(v);
     if (!isFinite(x)) throw new Error("Valor inválido em “" + n + "”.");
-    if (CM.includes(n) && !(k === "laje" && n === "b")) x /= 100;
+    const ex = CM_ABA[k] || {};
+    if ((CM.includes(n) && !(ex.nao || []).includes(n)) || (ex.sim || []).includes(n)) x /= 100;
     if (k === "laje" && n === "h") x = num(v) / 100;
     p[n] = x;
   }
   if (k === "laje") p.bordas = [p.b0, p.b1, p.b2, p.b3];
   if (k === "vento" && (!p.vaos.length || p.vaos.some(x => !(x > 0)) || p.vaos.length > 8)) throw new Error("Informe de 1 a 8 vãos positivos.");
+  if (k === "lajelisa" && (!p.vx.length || !p.vy.length || p.vx.length > 5 || p.vy.length > 5)) throw new Error("Informe de 1 a 5 vãos em cada direção.");
   if (k === "viga" && (!p.vaos.length || p.vaos.some(x => !(x > 0)) || p.vaos.length > 6)) throw new Error("Informe de 1 a 6 vãos positivos.");
   return {p, raw};
 }
@@ -755,7 +889,7 @@ function memoHTML(r) {
   s.passos.map(q => `<tr><td>${esc(q[0])}</td><td><code>${esc(q[1])}</code></td><td class="n">${typeof q[2] === "number" ? esc(fmt(q[2], 4)) : esc(q[2] ?? "")} ${esc(q[3])}</td><td>${esc(q[4])}</td></tr>`).join("")}</tbody></table></div>`).join("");
 }
 function memoDoc(k, r) {
-  const t = {viga: "Viga contínua", pilar: "Pilar", laje: "Laje maciça", puncao: "Punção", sapata: "Sapata isolada", bloco: "Bloco sobre estacas", estaca: "Capacidade de carga de estaca", vento: "Vento e estabilidade global", escada: "Escada", muro: "Muro de arrimo de flexão", consolo: "Consolo curto / dente Gerber", edificio: "Edifício 3D — análise global", nervurada: "Laje nervurada", galpao: "Galpão em aço", terca: "Terça formada a frio", tesoura: "Tesoura formada a frio", protendida: "Faixa de laje protendida", vigaparede: "Viga-parede", divisa: "Sapata de divisa com viga alavanca", associada: "Sapata associada", recalque: "Recalque de sapata", reservatorio: "Reservatório retangular"}[k];
+  const t = {viga: "Viga contínua", pilar: "Pilar", laje: "Laje maciça", puncao: "Punção", sapata: "Sapata isolada", bloco: "Bloco sobre estacas", estaca: "Capacidade de carga de estaca", vento: "Vento e estabilidade global", escada: "Escada", muro: "Muro de arrimo de flexão", consolo: "Consolo curto / dente Gerber", edificio: "Edifício 3D — análise global", nervurada: "Laje nervurada", galpao: "Galpão em aço", terca: "Terça formada a frio", tesoura: "Tesoura formada a frio", protendida: "Faixa de laje protendida", vigaparede: "Viga-parede", divisa: "Sapata de divisa com viga alavanca", associada: "Sapata associada", recalque: "Recalque de sapata", reservatorio: "Reservatório retangular", lajelisa: "Laje lisa protendida", adensamento: "Recalque por adensamento", radier: "Radier", ligacao: "Ligação com chapa simples", placabase: "Placa de base"}[k];
   const hoje = new Date().toLocaleDateString("pt-BR");
   return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Memorial — ${esc(t)}</title>
 <style>body{font:12pt/1.45 Arial,sans-serif;margin:2cm;color:#000}h1{font-size:18pt;margin:0}h4{font-size:12pt;margin:14pt 0 4pt}
@@ -763,7 +897,7 @@ table{border-collapse:collapse;width:100%;font-size:10pt}th,td{border:1px solid 
 .cab{border-bottom:2px solid #1240e0;padding-bottom:8pt;margin-bottom:12pt}.nota{font-size:10pt;border:1px solid #c00;padding:6pt;margin:10pt 0}
 .st-ok{color:#0b7a3b}.st-bad{color:#c0262d}</style></head><body>
 <div class="cab"><h1>Memorial de cálculo — ${esc(t)}</h1><p>Obra: ${esc($("#obra").value || "—")} · Engenheiro: ${esc($("#eng").value || "—")} · Data: ${esc(hoje)}<br>
-Norma: ABNT NBR 6118:2023 + Emenda 1:2026${["sapata", "bloco", "estaca", "divisa", "associada", "recalque"].includes(k) ? " · NBR 6122:2022" : (k === "vento" || k === "edificio") ? " · NBR 6123:2023" : ""} · Motor verto_struct</p></div>
+Norma: ${["ligacao", "placabase", "galpao"].includes(k) ? "ABNT NBR 8800" : ["terca", "tesoura"].includes(k) ? "ABNT NBR 14762:2010" : "ABNT NBR 6118:2023 + Emenda 1:2026"}${["sapata", "bloco", "estaca", "divisa", "associada", "recalque", "adensamento", "radier"].includes(k) ? " · NBR 6122:2022" : (k === "vento" || k === "edificio") ? " · NBR 6123:2023" : ""} · Motor verto_struct</p></div>
 <p class="nota"><b>Estudo preliminar / pré-dimensionamento.</b> Não substitui projeto assinado por engenheiro habilitado (ART). Itens marcados CONFERIR aguardam revisão normativa.</p>
 ${r.avisos && r.avisos.length ? "<ul>" + r.avisos.map(a => "<li>" + esc(a) + "</li>").join("") + "</ul>" : ""}
 ${memoHTML(r)}</body></html>`;
@@ -793,8 +927,11 @@ document.addEventListener("click", async (e) => {
   }
   const dl = e.target.closest("[data-dl]"), cp = e.target.closest("[data-cp]");
   const dx = e.target.closest("[data-dxf]");
-  if (dx && lastMemo.viga && lastMemo.viga.dxf) {
-    try { await salvar("viga_armacao.dxf", new Blob([lastMemo.viga.dxf], {type: "application/dxf"})); dx.textContent = "DXF salvo."; } catch (err) { dx.textContent = "Não foi possível salvar."; }
+  if (dx) {
+    const k = dx.dataset.dxf || "viga", r = lastMemo[k];
+    if (r && r.dxf) {
+      try { await salvar(`${k}_armacao.dxf`, new Blob([r.dxf], {type: "application/dxf"})); dx.textContent = "DXF salvo."; } catch (err) { dx.textContent = "Não foi possível salvar."; }
+    }
     return;
   }
   if (dl) {
@@ -1118,9 +1255,107 @@ function drawGalpao(s, W, H, r) {
   s.innerHTML = o;
 }
 
+/* ---------------- detalhamento, DXF e mapas ---------------- */
+const dxfBtn = k => `<div class="acts"><button class="sec" data-dxf="${k}">Baixar desenho de armação (DXF)</button></div>`;
+const phiTxt = v => fmt(v, v % 1 ? 1 : 0);
+function quadroHTML(det, titulo) {
+  return `<h3>${esc(titulo)} — quadro de ferros (${fmt(det.peso, 1)} kg)</h3>
+  <div class="scroll"><table class="stack"><thead><tr><th>Posição</th><th>Descrição</th><th>Quant. × bitola</th><th>Comprimento</th><th>Peso (kg)</th></tr></thead><tbody>
+  ${det.quadro.map(q => { const p = det.posicoes.find(x => x.pos === q.pos) || {};
+    return `<tr><td data-l="Posição"><b>${esc(q.pos)}</b></td><td data-l="Descrição">${esc(p.tipo || "")}${p.texto ? " — " + esc(p.texto) : ""}</td><td data-l="Barras">${q.quant} φ${phiTxt(q.phi)}</td><td class="n" data-l="C">${fmt(q.comp, 2)} m</td><td class="n" data-l="Peso">${fmt(q.peso, 1)}</td></tr>`; }).join("")}</tbody></table></div>`;
+}
+function drawMapa(s, W, H, grid, a, b, legenda, pontos = [], linhas = null) {
+  if (W < 80 || H < 80) return;
+  const ny = grid.length, nx = grid[0].length, pad = 30, sc = Math.min((W - 2 * pad) / a, (H - 2 * pad - 20) / b);
+  const w = a * sc, h = b * sc, ox = (W - w) / 2, oy = pad;
+  const flat = grid.flat(), vmin = Math.min(...flat), vmax = Math.max(...flat), lim = Math.max(Math.abs(vmin), Math.abs(vmax), 1e-9);
+  const col = v => { const t = v / lim; return t >= 0 ? `rgba(18,64,224,${(0.08 + 0.85 * t).toFixed(3)})` : `rgba(224,60,60,${(0.08 + 0.85 * -t).toFixed(3)})`; };
+  const X = linhas ? linhas.x : null, Y = linhas ? linhas.y : null;
+  const px = i => X ? ox + X[i] * sc : ox + i * w / (nx - 1), py = j => Y ? oy + h - Y[j] * sc : oy + h - j * h / (ny - 1);
+  let cells = "";
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const x0 = i ? (px(i - 1) + px(i)) / 2 : px(0), x1 = i < nx - 1 ? (px(i) + px(i + 1)) / 2 : px(nx - 1);
+    const y0 = j < ny - 1 ? (py(j + 1) + py(j)) / 2 : py(ny - 1), y1 = j ? (py(j - 1) + py(j)) / 2 : py(0);
+    cells += `<rect x="${x0.toFixed(1)}" y="${y0.toFixed(1)}" width="${(x1 - x0 + 0.6).toFixed(1)}" height="${(y1 - y0 + 0.6).toFixed(1)}" fill="${col(grid[j][i])}"/>`;
+  }
+  const ink = css("--ink"), mut = css("--mut");
+  const pts = pontos.map(p => `<rect x="${ox + p[0] * sc - 4}" y="${oy + h - p[1] * sc - 4}" width="8" height="8" fill="${ink}"/>`).join("");
+  s.innerHTML = `${cells}<rect x="${ox}" y="${oy}" width="${w}" height="${h}" fill="none" stroke="${ink}" stroke-width="2"/>${pts}
+   <text x="${W / 2}" y="${H - 8}" text-anchor="middle" font-size="12" fill="${mut}">${esc(legenda)} · máx. ${fmt(vmax, 1)} · mín. ${fmt(vmin, 1)}</text>`;
+}
+function drawCurva(s, W, H, pts, rx, ry, lim) {
+  if (W < 80 || H < 80) return;
+  const ink = css("--ink"), mut = css("--mut"), acc = css("--blue"), bad = css("--bad"), pad = {l: 56, r: 20, t: 16, b: 40};
+  const xm = Math.max(...pts.map(p => p[0])), ym = Math.max(...pts.map(p => p[1]), lim || 0) * 1.1 || 1;
+  const x = scaleLin(0, xm, pad.l, W - pad.r), y = scaleLin(0, ym, pad.t, H - pad.b);
+  let o = `<line x1="${pad.l}" y1="${pad.t}" x2="${W - pad.r}" y2="${pad.t}" stroke="${mut}"/><line x1="${pad.l}" y1="${pad.t}" x2="${pad.l}" y2="${H - pad.b}" stroke="${mut}"/>`;
+  o += `<path d="M${x(0)} ${y(0)} ${pts.map(p => "L" + x(p[0]) + " " + y(p[1])).join(" ")}" fill="none" stroke="${acc}" stroke-width="3"/>`;
+  pts.forEach(p => { o += `<circle cx="${x(p[0])}" cy="${y(p[1])}" r="4" fill="${acc}"/>`; });
+  if (lim) o += `<line x1="${pad.l}" y1="${y(lim)}" x2="${W - pad.r}" y2="${y(lim)}" stroke="${bad}" stroke-dasharray="6 4"/>`;
+  o += `<text x="${pad.l - 6}" y="${y(ym / 1.1) + 4}" text-anchor="end" font-size="12" fill="${mut}">${fmt(ym / 1.1, 0)}</text>`;
+  o += `<text x="${W - pad.r}" y="${pad.t - 4 + 14}" text-anchor="end" font-size="12" fill="${mut}">${esc(rx)} →</text><text x="${pad.l + 6}" y="${H - pad.b + 16}" font-size="12" fill="${mut}">↓ ${esc(ry)}</text>`;
+  s.innerHTML = o;
+}
+
 const RENDER = {
+  lajelisa(r, el) {
+    el.innerHTML = verdict(r.ok, r.ok ? "protensão, serviço, flecha e punção" : "veja punção, tensões e flecha") +
+      `<div class="kpis">${kpi("Cabos Y (distribuídos)", "1 a cada " + fmt(r.esp_y * 100, 0) + " cm")}${kpi("Cabos X por linha de pilares", esc(r.nx_cabos.join(" · ")) + " cord.")}
+       ${kpi("Pré-compressão X / Y", fmt(r.Pm_x, 2) + " / " + fmt(r.Pm_y, 2) + " MPa")}${kpi("Carga equilibrada / permanente (kN/m²)", fmt(r.wb, 2) + " / " + fmt(r.g, 2))}
+       ${kpi("Flecha total / limite", fmt(r.flecha, 1) + " / " + fmt(r.flecha_lim, 1) + " mm")}</div>
+      <div class="fig"><svg role="img" aria-label="Flecha total da laje lisa"></svg></div>
+      <h3>Armadura passiva (pior seção de cada faixa)</h3>
+      <div class="scroll"><table class="stack"><thead><tr><th>Direção</th><th>Faixa</th><th>Armadura</th><th>As (cm²/m)</th><th>Md (kN·m)</th><th>Onde</th><th>σ tração (MPa)</th></tr></thead><tbody>
+      ${r.resumo.map(x => `<tr><td data-l="Direção">${esc(x.dir)}</td><td data-l="Faixa">${esc(x.faixa)}</td><td data-l="Armadura">${esc(x.tipo)}</td><td class="n" data-l="As"><b>${fmt(x.As_m)}</b></td><td class="n" data-l="Md">${fmt(x.Md, 0)}</td><td data-l="Onde">${esc(x.onde)}</td><td class="n" data-l="σt">${fmt(x.sig_t, 2)}</td></tr>`).join("")}</tbody></table></div>
+      <h3>Pilares</h3>
+      <div class="scroll"><table class="stack"><thead><tr><th>Pilar</th><th>G / Q (kN)</th><th>Protensão (kN)</th><th>Punção</th></tr></thead><tbody>
+      ${r.puncao.map(p => `<tr><td data-l="Pilar"><b>${esc(p.pilar)}</b></td><td class="n" data-l="G/Q">${fmt(p.RG, 0)} / ${fmt(p.RQ, 0)}</td><td class="n" data-l="Protensão">${fmt(p.RB, 0)}</td><td data-l="Punção" class="${p.interno ? (p.ok ? "st-ok" : "st-bad") : ""}">${p.interno ? fmt(p.util * 100, 0) + " %" : "borda/canto: não verificada"}</td></tr>`).join("")}</tbody></table></div>
+      ${avisosHTML(r.avisos)}${memoBlock("lajelisa", r)}`;
+    const pil = r.xs.flatMap(x => r.ys.map(y => [x, y]));
+    figure(el.querySelector(".fig"), (s, W, H) => drawMapa(s, W, H, r.mapas.flecha, r.a, r.b, "flecha total (mm), carga quase permanente líquida; vermelho = para cima", pil, r.grade));
+  },
+  adensamento(r, el) {
+    el.innerHTML = verdict(r.ok, r.lim ? `recalque final ${fmt(r.total, 0)} mm (admissível ${fmt(r.lim, 0)} mm)` : `recalque final ${fmt(r.total, 0)} mm`) +
+      `<div class="kpis">${kpi("Recalque final por adensamento", fmt(r.total, 0) + " mm")}${kpi("Carga líquida", fmt(r.q_liq, 0) + " kPa")}
+       ${r.camadas.map(c => kpi("Camada " + c.camada + ": t90", fmt(c.t90, 1) + " anos")).join("")}</div>
+      <div class="fig"><svg role="img" aria-label="Recalque ao longo do tempo"></svg></div>
+      <div class="scroll"><table class="stack"><thead><tr><th>Tempo (anos)</th>${r.tempos.map(t => `<th>${fmt(t[0], t[0] % 1 ? 2 : 0)}</th>`).join("")}</tr></thead><tbody>
+      <tr><td>Recalque (mm)</td>${r.tempos.map(t => `<td class="n">${fmt(t[1], 0)}</td>`).join("")}</tr></tbody></table></div>
+      ${avisosHTML(r.avisos)}${memoBlock("adensamento", r)}`;
+    figure(el.querySelector(".fig"), (s, W, H) => drawCurva(s, W, H, r.tempos, "tempo (anos)", "recalque (mm)", r.lim));
+  },
+  radier(r, el) {
+    el.innerHTML = verdict(r.ok, r.ok ? "pressões, recalques, armaduras e punção" : "veja os itens em vermelho") +
+      `<div class="kpis">${kpi("Pressão máx. / mín. (σadm " + fmt(r.sigma_adm, 0) + ")", fmt(r.pmax, 0) + " / " + fmt(r.pmin, 0) + " kPa")}
+       ${kpi("Recalque máx. / mín.", fmt(r.wmax, 1) + " / " + fmt(r.wmin, 1) + " mm")}${kpi("Distorção angular", "1/" + fmt(1 / Math.max(r.distorcao, 1e-9), 0))}
+       ${Object.entries(r.arm).map(([k, a]) => kpi("Armadura " + k + " (" + fmt(a.As) + " cm²/m)", esc(a.sug))).join("")}</div>
+      <div class="acts" role="group" aria-label="Campo do mapa"><button class="sec" data-campo="pressao">Pressão no solo</button><button class="sec" data-campo="mx">mx</button></div>
+      <div class="fig"><svg role="img" aria-label="Mapa do radier"></svg></div>
+      <div class="scroll"><table class="stack"><thead><tr><th>Pilar</th><th>Punção</th></tr></thead><tbody>
+      ${r.puncao.map(p => `<tr><td>${esc(p.pilar)}</td><td class="${p.interno ? (p.ok ? "st-ok" : "st-bad") : ""}">${p.interno ? fmt(p.util * 100, 0) + " %" : "borda/canto: não verificada"}</td></tr>`).join("")}</tbody></table></div>
+      ${avisosHTML(r.avisos)}${memoBlock("radier", r)}`;
+    let campo = "pressao";
+    const fig = el.querySelector(".fig"), pil = r.pilares.map(p => [p.x, p.y]);
+    const leg = () => campo === "pressao" ? "pressão no solo (kPa, serviço)" : "mx (kN·m/m, serviço) — azul traciona embaixo";
+    figure(fig, (s, W, H) => drawMapa(s, W, H, r.mapas[campo], r.a, r.b, leg(), pil));
+    el.querySelectorAll("[data-campo]").forEach(b => b.addEventListener("click", () => { campo = b.dataset.campo; const s = fig.querySelector("svg"); drawMapa(s, s.clientWidth, s.clientHeight, r.mapas[campo], r.a, r.b, leg(), pil); }));
+  },
+  ligacao(r, el) {
+    const u = r.util;
+    el.innerHTML = verdict(r.ok, `utilização máxima ${fmt(Math.max(u.parafusos, u.chapa, u.solda) * 100, 0)} %`) +
+      `<div class="kpis">${kpi("Parafusos", fmt(u.parafusos * 100, 0) + " %")}${kpi("Chapa (cisalhamento e rasgamento)", fmt(u.chapa * 100, 0) + " %")}
+       ${kpi("Solda", fmt(u.solda * 100, 0) + " %")}${kpi("Resistência por parafuso", fmt(r.Fb, 1) + " kN")}</div>
+      ${avisosHTML(r.avisos)}${memoBlock("ligacao", r)}`;
+  },
+  placabase(r, el) {
+    el.innerHTML = verdict(r.ok, r.caso) +
+      `<div class="kpis">${kpi("Espessura necessária", fmt(r.t_req, 1) + " mm")}${kpi("Pressão / σc,Rd", fmt(r.sig, 1) + " / " + fmt(r.fc, 1) + " MPa")}
+       ${kpi("Comprimento comprimido Y", fmt(r.Y, 0) + " mm")}${kpi("Tração nos chumbadores", fmt(r.T, 1) + " kN")}
+       ${kpi("Chumbador: interação T + V", fmt(r.inter, 2))}</div>
+      ${avisosHTML(r.avisos)}${memoBlock("placabase", r)}`;
+  },
   terca(r, el) {
-    el.innerHTML = verdict(r.ok, r.ok ? "resistência e flecha — falta conferir a distorcional" : "veja os itens em vermelho") +
+    el.innerHTML = verdict(r.ok, r.ok ? "resistência (inclusive distorcional) e flechas" : "veja os itens em vermelho") +
       `<div class="kpis">${kpi("Perfil", esc(r.perfil) + " · " + fmt(r.massa, 2) + " kg/m")}${kpi("Utilização máxima", fmt(r.util * 100, 0) + " %")}
        ${kpi("Flecha G+Q / limite", fmt(r.flecha, 1) + " / " + fmt(r.lim_flecha, 1) + " mm")}${kpi("Flecha sucção / limite", fmt(r.flecha_w, 1) + " / " + fmt(r.lim_w, 1) + " mm")}</div>
       <div class="scroll"><table class="stack"><thead><tr><th>Combinação</th><th>Mx (kN·m)</th><th>My (kN·m)</th><th>Flexão</th><th>Cortante</th></tr></thead><tbody>
@@ -1128,7 +1363,7 @@ const RENDER = {
       ${avisosHTML(r.avisos)}${memoBlock("terca", r)}`;
   },
   tesoura(r, el) {
-    el.innerHTML = verdict(r.ok, r.ok ? "barras e flecha — falta conferir distorcional e ligações" : "veja os itens em vermelho") +
+    el.innerHTML = verdict(r.ok, r.ok ? "barras (inclusive distorcional) e flecha — ligações na aba Ligação" : "veja os itens em vermelho") +
       `<div class="kpis">${kpi("Peso da tesoura", fmt(r.peso, 0) + " kg")}${kpi("Flecha / limite", fmt(r.flecha, 1) + " / " + fmt(r.lim_flecha, 1) + " mm")}</div>
       <div class="fig"><svg role="img" aria-label="Tesoura: azul tração, vermelho compressão"></svg></div>
       <div class="scroll"><table class="stack"><thead><tr><th>Grupo</th><th>Perfil</th><th>N (kN)</th><th>NRd (kN)</th><th>Uso</th><th>KL/r máx.</th></tr></thead><tbody>
@@ -1187,6 +1422,13 @@ const RENDER = {
       <h3>Vigas dimensionadas (${esc(String(r.dim.vigas.length))}) ${r.dim.vigas.every(v => v.ok) ? "" : "— há vigas para rever"}</h3>
       <div class="scroll"><table class="stack"><thead><tr><th>Viga</th><th>Vão</th><th>Md+ / Md− (kN·m)</th><th>As inf. / sup. (cm²)</th><th>Estribos</th></tr></thead><tbody>
       ${r.dim.vigas.map(v => `<tr><td data-l="Viga">${esc(v.id)}${v.ok ? "" : " ⚠"}</td><td class="n" data-l="Vão">${fmt(v.L, 2)}</td><td class="n" data-l="Md">${fmt(v.Md_pos, 0)} / ${fmt(v.Md_neg, 0)}</td><td class="n" data-l="As">${fmt(v.As_pos)} / ${fmt(v.As_neg)}</td><td data-l="Estribos">${esc(v.estribos)}</td></tr>`).join("")}</tbody></table></div>` : ""}
+      ${r.det_vigas && r.det_vigas.length ? `<h3>Detalhamento das vigas contínuas (envoltória por lance de pavimentos)</h3>
+      <div class="scroll"><table class="stack"><thead><tr><th>Viga</th><th>Vãos</th><th>Barras longitudinais</th><th>Peso (kg)</th><th></th></tr></thead><tbody>
+      ${r.det_vigas.map(v => `<tr><td data-l="Viga"><b>${esc(v.id)}</b></td><td class="n" data-l="Vãos">${v.vaos ?? "—"}</td><td data-l="Barras">${esc(v.erro || v.pos)}</td><td class="n" data-l="Peso">${fmt(v.peso, 1)}</td><td class="${v.ok ? "st-ok" : "st-bad"}">${v.ok ? "OK" : "rever"}</td></tr>`).join("")}</tbody></table></div>
+      <h3>Detalhamento dos pilares (lances iguais agrupados)</h3>
+      <div class="scroll"><table class="stack"><thead><tr><th>Pilares (lance)</th><th>Seção (cm)</th><th>Longitudinal</th><th>Estribos</th><th>Peso por lance (kg)</th></tr></thead><tbody>
+      ${r.det_pilares.map(p => `<tr><td data-l="Pilares">${esc(p.id)}</td><td data-l="Seção">${esc(p.secao)}</td><td data-l="Longitudinal"><b>${esc(p.arranjo)}</b></td><td data-l="Estribos">${esc(p.estribos)}</td><td class="n" data-l="Peso">${fmt(p.peso, 1)}</td></tr>`).join("")}</tbody></table></div>
+      ${r.dxf ? dxfBtn("edificio") + `<p class="hint">Um único DXF com todas as vigas detalhadas e os pilares, um abaixo do outro.</p>` : ""}` : ""}
       <div class="scroll"><table class="stack"><thead><tr><th>Viga mais solicitada (1º pav.)</th><th>Vão (m)</th><th>Md positivo</th><th>Md negativo</th></tr></thead><tbody>
       ${r.vigas.map(v => `<tr><td data-l="Viga">${esc(v.id)}</td><td class="n" data-l="Vão">${fmt(v.L, 2)}</td><td class="n" data-l="Md +">${fmt(v.Md_pos, 0)} kN·m</td><td class="n" data-l="Md −">${fmt(v.Md_neg, 0)} kN·m</td></tr>`).join("")}</tbody></table></div>
       ${avisosHTML(r.avisos)}${memoBlock("edificio", r)}`;
@@ -1196,6 +1438,14 @@ const RENDER = {
   },
   consolo(r, el) {
     const nome = r.tipo_el === "dente" ? "Dente Gerber" : "Consolo";
+    if (r.classe === "muito curto") {
+      el.innerHTML = verdict(r.ok, `${nome} muito curto (a/d = ${fmt(r.a_d, 2)}) — atrito-cisalhamento`) +
+        `<div class="kpis">${kpi("Tirante", esc(r.barras) + " (" + fmt(r.As) + " cm²)")}${kpi("Costura (≥ 50 %)", esc(r.costura))}
+         ${r.tipo_el === "dente" ? kpi("Suspensão (Fd/fyd)", esc(r.suspensao)) : ""}${kpi("τwd / τwu", fmt(r.tau_wd, 2) + " / " + fmt(r.tau_wu, 2) + " MPa")}
+         ${kpi("μ", fmt(r.mu, 1))}${kpi("σ sob o apoio / limite", fmt(r.s_apoio, 1) + " / " + fmt(r.fcd3, 1) + " MPa")}</div>
+        ${avisosHTML(r.avisos)}${memoBlock("consolo", r)}`;
+      return;
+    }
     el.innerHTML = verdict(r.ok, `${nome} ${esc(r.classe)} (a/d = ${fmt(r.a_d, 2)})`) +
       `<div class="kpis">${kpi("Tirante (" + fmt(r.T, 0) + " kN)", esc(r.barras) + " (" + fmt(r.As) + " cm²)")}${kpi("Costura (≥ 40 %)", esc(r.costura))}
        ${r.tipo_el === "dente" ? kpi("Suspensão (Fd/fyd)", esc(r.suspensao)) : ""}${kpi("θ da biela", fmt(r.theta, 1) + "°")}
@@ -1209,6 +1459,16 @@ const RENDER = {
       [[-0.25, -0.15], [0, -0.15], [0, 0], [g.a + g.c, g.h * 0.45], [g.a + g.c, g.h], [-0.25, g.h]], "vermelho = tirante · azul tracejado = biela comprimida"));
   },
   vigaparede(r, el) {
+    if (r.continua) {
+      el.innerHTML = verdict(r.ok, `${esc(r.tipo)} com ${r.geo.n} vãos de ${fmt(r.geo.l, 2)} m (l/h = ${fmt(r.geo.l / r.geo.h, 2)})`) +
+        `<div class="kpis">${kpi("Malha de alma (cada face)", esc(r.malha))}${kpi("Apoio interno mais carregado", fmt(Math.max(...r.apoios.map(a => a.R)), 0) + " kN")}</div>
+        <div class="scroll"><table class="stack"><thead><tr><th>Vão</th><th>M (kN·m)</th><th>z Leonhardt / MEF (m)</th><th>Tirante inferior</th><th>Faixa</th></tr></thead><tbody>
+        ${r.vaos.map(v => `<tr><td>${esc(v.vao)}</td><td class="n">${fmt(v.M, 0)}</td><td class="n">${fmt(v.z, 2)} / ${fmt(v.z_mef, 2)}</td><td><b>${esc(v.barras)}</b> (${fmt(v.As)} cm²)</td><td class="n">${fmt(v.faixa * 100, 0)} cm</td></tr>`).join("")}</tbody></table></div>
+        <div class="scroll"><table class="stack"><thead><tr><th>Apoio</th><th>R (kN)</th><th>σ / limite (MPa)</th><th>M (kN·m)</th><th>Armadura superior (0,2h a 0,8h)</th></tr></thead><tbody>
+        ${r.apoios.map(a => `<tr><td>${esc(a.apoio)}</td><td class="n">${fmt(a.R, 0)}</td><td class="n ${a.sigma <= a.lim ? "st-ok" : "st-bad"}">${fmt(a.sigma, 1)} / ${fmt(a.lim, 1)}</td><td class="n">${a.M == null ? "—" : fmt(a.M, 0)}</td><td>${a.barras ? "<b>" + esc(a.barras) + "</b> (" + fmt(a.As) + " cm²)" : "—"}</td></tr>`).join("")}</tbody></table></div>
+        ${avisosHTML(r.avisos)}${memoBlock("vigaparede", r)}`;
+      return;
+    }
     el.innerHTML = verdict(r.ok, `${esc(r.tipo)} (l/h = ${fmt(r.l_h, 2)})`) +
       `<div class="kpis">${kpi("Tirante (" + fmt(r.T, 0) + " kN)", esc(r.barras) + " (" + fmt(r.As) + " cm²)")}${kpi("Faixa do tirante", "até " + fmt(r.faixa * 100, 0) + " cm da base")}
        ${kpi("Braço z (Leonhardt / MEF)", fmt(r.z, 2) + " / " + fmt(r.z_mef, 2) + " m")}${kpi("Malha de alma (cada face)", esc(r.malha))}
@@ -1290,6 +1550,7 @@ const RENDER = {
        ${kpi("σ média / máx. / mín.", fmt(r.sigma_med, 0) + " / " + fmt(r.sigma_max, 0) + " / " + fmt(r.sigma_min, 0) + " kPa")}${kpi("Área comprimida", fmt(r.frac, 0) + " %")}
        ${kpi("Armadura em x", esc(r.arm_x.sugestao))}${kpi("Armadura em y", esc(r.arm_y.sugestao))}</div>
       <div class="fig"><svg role="img" aria-label="Planta da sapata com tensões no solo"></svg></div>
+      ${r.det ? quadroHTML(r.det, "Detalhamento") + `<p class="hint">Concreto: ${fmt(r.det.volume, 2)} m³.</p>` + dxfBtn("sapata") : ""}
       ${avisosHTML(r.avisos)}${memoBlock("sapata", r)}`;
     figure(el.querySelector(".fig"), (s, W, H) => drawSapata(s, W, H, r));
   },
@@ -1335,7 +1596,7 @@ const RENDER = {
       <div class="scroll"><table class="stack"><thead><tr><th>Posição</th><th>Função</th><th>Quant. × bitola</th><th>Comprimento</th><th>Peso (kg)</th></tr></thead><tbody>
       ${r.det.quadro.map(q => { const p = r.det.posicoes.find(x => x.pos === q.pos) || r.det.estribos.find(x => x.pos === q.pos) || {};
         return `<tr><td data-l="Posição"><b>${esc(q.pos)}</b></td><td data-l="Função">${p.tipo ? esc(p.tipo + " " + p.local) : esc("estribo " + p.vao + " c/" + fmt(p.s * 100, 0))}</td><td data-l="Barras">${q.quant} φ${fmt(q.phi, q.phi % 1 ? 1 : 0)}</td><td class="n" data-l="C">${fmt(q.comp, 2)} m</td><td class="n" data-l="Peso">${fmt(q.peso, 1)}</td></tr>`; }).join("")}</tbody></table></div>
-      <div class="acts"><button class="sec" data-dxf>Baixar desenho de armação (DXF)</button></div>
+      <div class="acts"><button class="sec" data-dxf="viga">Baixar desenho de armação (DXF)</button></div>
       <p class="hint">As bitolas do quadro vêm do detalhamento (altura útil real das camadas) e podem diferir da sugestão das tabelas acima: vale o detalhamento.</p>` : ""}
       ${avisosHTML(r.avisos)}${memoBlock("viga", r)}`;
     figure(el.querySelector(".fig"), (s, W, H) => drawViga(s, W, H, r.graficos, mx, mn));
@@ -1347,6 +1608,7 @@ const RENDER = {
       <div class="fig"><svg role="img" aria-label="Seção do pilar e diagrama de interação"></svg></div>
       <div class="scroll"><table class="stack"><thead><tr><th>Situação de cálculo</th><th>Nd (kN)</th><th>Mx (kN·m)</th><th>My (kN·m)</th></tr></thead><tbody>
       ${Object.entries(r.casos).map(([k, c]) => `<tr><td>${esc(k)}</td><td class="n">${fmt(c[0], 0)}</td><td class="n">${fmt(c[1], 1)}</td><td class="n">${fmt(c[2], 1)}</td></tr>`).join("")}</tbody></table></div>
+      ${r.det ? quadroHTML(r.det, "Detalhamento do lance") + `<p class="hint">Estribos φ${phiTxt(r.det.phi_t)} c/${fmt(r.det.s_t * 100, 0)}; traspasse ${fmt(r.det.l0 * 100, 0)} cm no pavimento de cima.</p>` + dxfBtn("pilar") : ""}
       ${avisosHTML(r.avisos)}${memoBlock("pilar", r)}`;
     figure(el.querySelector(".fig"), (s, W, H) => drawPilar(s, W, H, r));
   },

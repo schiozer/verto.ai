@@ -1,6 +1,8 @@
 """Desenho de armação de viga em DXF (ASCII R12, sem dependências) — abre em AutoCAD, BricsCAD, LibreCAD, QCAD.
 
 Unidade do desenho: centímetro. Elevação em escala real; seções transversais ampliadas 2×.
+Também: pilar (seção, elevação do lance e quadro), sapata (planta, corte, quadro) e conjunto de vigas e pilares do
+edifício num único arquivo (desenhos empilhados).
 """
 from __future__ import annotations
 
@@ -18,10 +20,24 @@ def _asc(t: str) -> str:
 class Dxf:
     def __init__(self):
         self.e: list[str] = []
+        self.ox = self.oy = 0.0              # origem do desenho corrente (para empilhar vários)
+        self.ymin = 0.0
+        self.ymax = 0.0
 
     def _add(self, *pares):
+        conv = {10: self.ox, 11: self.ox, 20: self.oy, 21: self.oy}
         for cod, val in pares:
+            if isinstance(val, float) and cod in conv:
+                val += conv[cod]
+                if cod in (20, 21):
+                    self.ymin = min(self.ymin, val)
+                    self.ymax = max(self.ymax, val)
             self.e.append(f"{cod}\n{val:.3f}" if isinstance(val, float) else f"{cod}\n{val}")
+
+    def proximo(self, folga=250.0):
+        """Desloca a origem para baixo do que já foi desenhado."""
+        self.oy = self.ymin - folga
+        self.ox = 0.0
 
     def linha(self, x1, y1, x2, y2, camada="CONCRETO"):
         self._add((0, "LINE"), (8, camada), (10, float(x1)), (20, float(y1)), (30, 0.0), (11, float(x2)), (21, float(y2)), (31, 0.0))
@@ -58,6 +74,25 @@ class Dxf:
 
 def viga_dxf(det: dict, titulo: str = "VIGA") -> str:
     """Elevação, ferros retirados, seções por vão e quadro de ferros a partir de detalhar_viga()."""
+    d = Dxf()
+    desenhar_viga(d, det, titulo)
+    return d.conteudo()
+
+
+def _quadro(d: Dxf, quadro, peso_total, y0):
+    cols = [0, 50, 100, 150, 230, 320]
+    d.texto(0, y0 + 14, "QUADRO DE FERROS (CA-50; CA-60 para 5 mm)", 7)
+    linhas = [("POS", "BIT (mm)", "QUANT", "C UNIT (cm)", "C TOTAL (m)", "PESO (kg)")]
+    linhas += [(q["pos"], f"{q['phi']:g}", str(q["quant"]), f"{q['comp']*100:.0f}", f"{q['total']:.1f}", f"{q['peso']:.1f}")
+               for q in quadro]
+    linhas.append(("TOTAL", "", "", "", "", f"{peso_total:.1f}"))
+    for r, lin in enumerate(linhas):
+        for x, t in zip(cols, lin):
+            d.texto(x + 3, y0 - 10 * r, t, 5)
+        d.linha(0, y0 - 10 * r - 3, 380, y0 - 10 * r - 3, "COTA")
+
+
+def desenhar_viga(d: Dxf, det: dict, titulo: str = "VIGA"):
     g = det["geometria"]
     bw, h, cob = g["bw"] * 100, g["h"] * 100, g["cob"] * 100
     larg = [v * 100 for v in g["larg"]]
@@ -65,7 +100,6 @@ def viga_dxf(det: dict, titulo: str = "VIGA") -> str:
     for v in g["vaos"]:
         ap.append(ap[-1] + v * 100)
     L = ap[-1]
-    d = Dxf()
     d.texto(0, h + 75, f"{titulo} - {bw:.0f}x{h:.0f} cm - cobrimento {cob:.1f} cm", 9)
     d.texto(0, h + 62, "ESTUDO PRELIMINAR - conferir e assumir por engenheiro habilitado (ART). Unidade: cm", 5)
 
@@ -155,15 +189,132 @@ def viga_dxf(det: dict, titulo: str = "VIGA") -> str:
         x0s += k * bw + 110
 
     # ---- quadro de ferros
-    yq = ys - 90
-    cols = [0, 50, 100, 150, 230, 320]
-    d.texto(0, yq + 14, "QUADRO DE FERROS (CA-50; CA-60 para 5 mm)", 7)
-    linhas = [("POS", "BIT (mm)", "QUANT", "C UNIT (cm)", "C TOTAL (m)", "PESO (kg)")]
-    linhas += [(q["pos"], f"{q['phi']:g}", str(q["quant"]), f"{q['comp']*100:.0f}", f"{q['total']:.1f}", f"{q['peso']:.1f}")
-               for q in det["quadro"]]
-    linhas.append(("TOTAL", "", "", "", "", f"{det['peso_total']:.1f}"))
-    for r, lin in enumerate(linhas):
-        for x, t in zip(cols, lin):
-            d.texto(x + 3, yq - 10 * r, t, 5)
-        d.linha(0, yq - 10 * r - 3, 380, yq - 10 * r - 3, "COTA")
+    _quadro(d, det["quadro"], det["peso_total"], ys - 90)
+
+
+def _barras_secao(b, h, cob, phi_t, phi, n_x, n_y):
+    """Centros das barras de pilar (cm), cantos incluídos."""
+    c0 = cob + phi_t / 10 + phi / 20
+    xs = [c0 + k * (b - 2 * c0) / (n_x - 1) for k in range(n_x)]
+    ys = [c0 + k * (h - 2 * c0) / (n_y - 1) for k in range(n_y)]
+    pts = {(x, ys[0]) for x in xs} | {(x, ys[-1]) for x in xs} | {(xs[0], y) for y in ys} | {(xs[-1], y) for y in ys}
+    return sorted(pts)
+
+
+def desenhar_pilar(d: Dxf, det: dict, titulo: str = "PILAR"):
+    b, h, cob = det["b"] * 100, det["h"] * 100, det["cob"] * 100
+    k = 3.0
+    d.texto(0, k * h + 60, f"{titulo} - {b:.0f}x{h:.0f} cm - cobrimento {cob:.1f} cm", 9)
+    d.texto(0, k * h + 47, "ESTUDO PRELIMINAR - conferir e assumir por engenheiro habilitado (ART). Unidade: cm", 5)
+    # seção (3×)
+    d.texto(0, k * h + 25, "SECAO (escala 3:1)", 6)
+    d.poli([(0, 0), (k * b, 0), (k * b, k * h), (0, k * h)], fechar=True)
+    c2 = k * (cob + det["phi_t"] / 20)
+    d.poli([(c2, c2), (k * b - c2, c2), (k * b - c2, k * h - c2), (c2, k * h - c2)], "ESTRIBO", fechar=True)
+    for x, y in _barras_secao(b, h, cob, det["phi_t"], det["phi"], det["n_x"], det["n_y"]):
+        d.circulo(k * x, k * y, k * det["phi"] / 20)
+    d.cota(0, k * b, -12, f"{b:.0f}", 5)
+    d.texto(k * b + 8, k * h / 2, f"{h:.0f}", 5, "COTA")
+    for r, p in enumerate(det["posicoes"]):
+        d.texto(0, -30 - 9 * r, f"{p['pos']} - {p['texto']}", 5)
+    # elevação do lance (escala 1:1 vertical, largura real)
+    x0 = max(k * b + 90, 380)
+    pe, n, l0, hv = det["pe_direito"] * 100, det["n_pav"], det["l0"] * 100, det["h_viga"] * 100
+    H = n * pe
+    d.texto(x0, H + l0 + 30, "ELEVACAO DO LANCE", 6)
+    d.poli([(x0, 0), (x0 + b, 0), (x0 + b, H), (x0, H)], fechar=True)
+    for q in range(1, n + 1):
+        d.linha(x0 - 25, q * pe, x0 + b + 25, q * pe, "EIXO")
+        if hv:
+            d.poli([(x0 - 25, q * pe - hv), (x0, q * pe - hv)])
+            d.poli([(x0 + b, q * pe - hv), (x0 + b + 25, q * pe - hv)])
+        y = (q - 1) * pe + 5
+        while y <= q * pe - hv - 2:
+            d.linha(x0 + cob, y, x0 + b - cob, y, "ESTRIBO")
+            y += det["s_t"] * 100
+    for xb in (x0 + cob + 1, x0 + b - cob - 1):
+        d.linha(xb, 0, xb, H + l0, "ARMADURA")
+    d.cota(x0 + b + 40, x0 + b + 40, 0, "")
+    d.texto(x0 + b + 30, H + l0 / 2, f"traspasse {l0:.0f}", 5, "COTA")
+    d.linha(x0 + b + 28, H, x0 + b + 28, H + l0, "COTA")
+    d.texto(x0 + b + 30, H / 2, f"lance {H:.0f}", 5, "COTA")
+    _quadro(d, det["quadro"], det["peso_total"], -30 - 9 * len(det["posicoes"]) - 30)
+
+
+def pilar_dxf(det: dict, titulo: str = "PILAR") -> str:
+    d = Dxf()
+    desenhar_pilar(d, det, titulo)
+    return d.conteudo()
+
+
+def desenhar_sapata(d: Dxf, det: dict, titulo: str = "SAPATA"):
+    A, B, h, h0 = det["A"] * 100, det["B"] * 100, det["h"] * 100, det["h0"] * 100
+    ap, bp, cob = det["ap"] * 100, det["bp"] * 100, det["cob"] * 100
+    d.texto(0, B + 70, f"{titulo} - {A:.0f}x{B:.0f} cm, h = {h:.0f} cm, h0 = {h0:.0f} cm", 9)
+    d.texto(0, B + 57, "ESTUDO PRELIMINAR - conferir e assumir por engenheiro habilitado (ART). Unidade: cm", 5)
+    # planta
+    d.texto(0, B + 30, "PLANTA (armadura inferior)", 6)
+    d.poli([(0, 0), (A, 0), (A, B), (0, B)], fechar=True)
+    d.poli([((A - ap) / 2, (B - bp) / 2), ((A + ap) / 2, (B - bp) / 2), ((A + ap) / 2, (B + bp) / 2), ((A - ap) / 2, (B + bp) / 2)], fechar=True)
+    for (x1, y1), (x2, y2) in ((((A - ap) / 2, (B - bp) / 2), (0, 0)), (((A + ap) / 2, (B - bp) / 2), (A, 0)),
+                               (((A + ap) / 2, (B + bp) / 2), (A, B)), (((A - ap) / 2, (B + bp) / 2), (0, B))):
+        d.linha(x1, y1, x2, y2)
+    malhas = [p for p in det["posicoes"] if "dir" in p]
+    for p in malhas:
+        esp = p["esp"] * 100
+        n = p["n"]
+        for q in range(n):
+            if p["dir"] == "x":
+                y = cob + q * esp
+                d.linha(cob, y, A - cob, y, "ARMADURA")
+            else:
+                x = cob + q * esp
+                d.linha(x, cob, x, B - cob, "ARMADURA")
+    d.cota(0, A, -15, f"{A:.0f}", 5)
+    d.texto(A + 10, B / 2, f"{B:.0f}", 5, "COTA")
+    for r, p in enumerate(det["posicoes"]):
+        d.texto(A + 40, B - 10 - 9 * r, f"{p['pos']} - {p['texto']}", 5)
+    # corte A-A
+    y0 = -h - 70
+    d.texto(0, y0 + h + 25, "CORTE (direcao x)", 6)
+    d.poli([(0, y0), (A, y0), (A, y0 + h0), ((A + ap) / 2 + 2.5, y0 + h), ((A - ap) / 2 - 2.5, y0 + h), (0, y0 + h0)], fechar=True)
+    d.poli([((A - ap) / 2, y0 + h), ((A - ap) / 2, y0 + h + 60)])
+    d.poli([((A + ap) / 2, y0 + h), ((A + ap) / 2, y0 + h + 60)])
+    if malhas:
+        px = malhas[0]
+        ya = y0 + cob + px["phi"] / 20
+        pt = px["ponta"] * 100
+        d.poli([(cob, ya + pt), (cob, ya), (A - cob, ya), (A - cob, ya + pt)], "ARMADURA")
+    esp_ = [p for p in det["posicoes"] if p["tipo"] == "espera"]
+    if esp_:
+        e = esp_[0]
+        for xb in ((A - ap) / 2 + 4, (A + ap) / 2 - 4):
+            yb = y0 + h - e["dentro"] * 100
+            sg = -1 if xb < A / 2 else 1
+            d.poli([(xb + sg * e["pe"] * 100, yb), (xb, yb), (xb, y0 + h + e["acima"] * 100)], "ARMADURA")
+        d.texto((A + ap) / 2 + 10, y0 + h + 30, f"esperas: traspasse {e['acima'] * 100:.0f}", 4.5, "COTA")
+    d.cota(0, A, y0 - 15, f"{A:.0f}", 5)
+    d.texto(A + 8, y0 + h0 / 2, f"h0={h0:.0f}", 4.5, "COTA")
+    d.texto(A / 2 + ap / 2 + 8, y0 + h - 8, f"h={h:.0f}", 4.5, "COTA")
+    _quadro(d, det["quadro"], det["peso_total"], y0 - 60)
+
+
+def sapata_dxf(det: dict, titulo: str = "SAPATA") -> str:
+    d = Dxf()
+    desenhar_sapata(d, det, titulo)
+    return d.conteudo()
+
+
+def conjunto_dxf(itens: list, folga: float = 200.0) -> str:
+    """Vários desenhos empilhados: itens = [("viga" | "pilar" | "sapata", det, titulo), ...]."""
+    fn = {"viga": desenhar_viga, "pilar": desenhar_pilar, "sapata": desenhar_sapata}
+    d = Dxf()
+    fundo = 0.0
+    for q, (tipo, det, titulo) in enumerate(itens):
+        rasc = Dxf()
+        fn[tipo](rasc, det, titulo)                 # 1ª passada: mede a altura do desenho
+        d.oy = 0.0 if q == 0 else fundo - folga - rasc.ymax
+        d.ymin = d.oy + rasc.ymin
+        fn[tipo](d, det, titulo)
+        fundo = d.oy + rasc.ymin
     return d.conteudo()

@@ -3,17 +3,21 @@
 Método das larguras efetivas. Propriedades pela linha média (cantos vivos); larguras planas descontam o raio
 interno ri = t. Eixo x = eixo de simetria (maior inércia); eixo y paralelo à alma.
 
-NÃO VERIFICADO: flambagem distorcional, ligações, seção líquida e enrugamento da alma (web crippling).
+Flambagem distorcional (9.7.3 e 9.8.2.3): Ndist e Mdist por análise elástica de faixas finitas (módulo fsm),
+sem a restrição rotacional das telhas (a favor da segurança).
+NÃO VERIFICADO: ligações, seção líquida e enrugamento da alma (web crippling).
 Unidades: dimensões do perfil em mm na entrada; resultados em kN, m, kN·m.
 """
 from __future__ import annotations
 
 import math
+from functools import lru_cache
 
 import numpy as np
 
 from ..model import Material, Model, Section
 from ..solver import solve
+from . import fsm
 from .materials import Step
 
 E = 200e6          # kN/m²
@@ -21,7 +25,29 @@ G = 77e6
 GAMMA_C = 1.20     # compressão
 GAMMA_M = 1.10     # flexão, cortante e escoamento da seção bruta
 ACOS = {"ZAR230": 230.0, "ZAR345": 345.0, "CF26": 260.0, "A36": 250.0}
-AVISO_DIST = "Flambagem distorcional NÃO verificada (NBR 14762, 9.7.3 e 9.8.2.3): conferir à parte antes de usar."
+AVISO_DIST = ("Flambagem distorcional (NBR 14762, 9.7.3 e 9.8.2.3) com Ndist/Mdist por faixas finitas, sem a restrição "
+              "rotacional das telhas/ligações (a favor da segurança). Perfil U sem enrijecedor: não se aplica.")
+
+
+@lru_cache(maxsize=64)
+def _dist_base(bw, bf, D, t, carga):
+    r = fsm.distorcional_ue(bw, bf, D, t, E, 0.3, carga)
+    return r["critico"], r["Ld"], r["distinto"]
+
+
+def distorcional(p: "PerfilFrio", carga: str, Lm: float | None = None) -> dict:
+    """Ndist (kN) ou Mdist (kN·m) elástico do perfil Ue — mínimo distorcional da curva de assinatura.
+
+    Travamentos com Lm menor que a meia-onda distorcional aumentariam o valor crítico, mas o menor autovalor da
+    faixa finita nesse comprimento pode ser de outro modo (local); o aumento é desprezado (a favor da segurança).
+    """
+    crit, Ld, distinto = _dist_base(p.bw, p.bf, p.D, p.t, carga)
+    return {"critico": crit, "Ld": Ld, "distinto": distinto, "travado": bool(Lm and Lm < Ld)}
+
+
+def chi_dist(l: float) -> float:
+    """χdist (9.7.3 / 9.8.2.3): 1 para λdist ≤ 0,561; senão (1 − 0,25/λ^1,2)/λ^1,2."""
+    return 1.0 if l <= 0.561 else (1 - 0.25 / l**1.2) / l**1.2
 
 
 class PerfilFrio:
@@ -180,12 +206,24 @@ def compressao(p: PerfilFrio, fy_MPa: float, Lx: float, Ly: float, Lt: float) ->
     l0 = math.sqrt(p.A * fy / Ne)
     X = chi(l0)
     Aef = area_efetiva(p, X * fy)
-    Nrd = X * Aef * fy / GAMMA_C
+    Nrd_g = X * Aef * fy / GAMMA_C
+    Nrd = Nrd_g
     esb = max(Lx / p.rx, Ly / p.ry)
+    extra = []
+    if p.D:
+        dd = distorcional(p, "compressao", Lt)
+        ld = math.sqrt(p.A * fy / dd["critico"])
+        Nrd_d = chi_dist(ld) * p.A * fy / GAMMA_C
+        Nrd = min(Nrd_g, Nrd_d)
+        extra = [Step("Ndist (faixas finitas)", f"meia-onda {dd['Ld'] * 100:.0f} cm" + ("" if dd["distinto"] else " (sem mínimo distinto: meia-onda analítica)"),
+                      dd["critico"], "kN", "9.7.3"),
+                 Step("λdist / χdist", "√(A·fy/Ndist)", ld, f"/ {chi_dist(ld):.3f}", "9.7.3"),
+                 Step("Nc,Rd,dist", "χdist·A·fy/1,20", Nrd_d, "kN", "9.7.3")]
     passos = [Step("Ney / Nexz / Ne", "flexão em y; flexo-torção", Ney, f"/ {Nexz:.1f} / {Ne:.1f} kN", "9.7.2"),
               Step("λ0 / χ", "√(A·fy/Ne)", l0, f"/ {X:.3f}", "9.7.2"),
               Step("Aef (σ = χ·fy)", "larguras efetivas", Aef * 1e4, "cm²", "9.2"),
-              Step("Nc,Rd", "χ·Aef·fy/1,20", Nrd, "kN", "9.7.2"),
+              Step("Nc,Rd (global + local)", "χ·Aef·fy/1,20", Nrd_g, "kN", "9.7.2")] + extra + [
+              Step("Nc,Rd", "menor valor", Nrd, "kN", "9.7"),
               Step("Esbeltez KL/r", "≤ 200", esb, "", "9.7.4")]
     return {"Nrd": Nrd, "esbeltez": esb, "ok_esb": esb <= 200, "passos": passos}
 
@@ -204,10 +242,20 @@ def flexao_x(p: PerfilFrio, fy_MPa: float, Lb: float, Cb: float = 1.0) -> dict:
     Mflt = X * Wc * fy / GAMMA_M
     Mesc = Wef * fy / GAMMA_M
     Mrd = min(Mesc, Mflt)
+    extra = []
+    if p.D:
+        dd = distorcional(p, "flexao", Lb)
+        ld = math.sqrt(p.Wx * fy / dd["critico"])
+        Mdist = chi_dist(ld) * p.Wx * fy / GAMMA_M
+        Mrd = min(Mrd, Mdist)
+        extra = [Step("Mdist (faixas finitas)", f"meia-onda {dd['Ld'] * 100:.0f} cm" + ("" if dd["distinto"] else " (sem mínimo distinto: meia-onda analítica)"),
+                      dd["critico"], "kN·m", "9.8.2.3"),
+                 Step("λdist / χdist", "√(W·fy/Mdist)", ld, f"/ {chi_dist(ld):.3f}", "9.8.2.3"),
+                 Step("MRd (distorcional)", "χdist·W·fy/1,10", Mdist, "kN·m", "9.8.2.3")]
     passos = [Step("Wef / Ief (σ = fy)", "seção efetiva", Wef * 1e6, f"cm³ / {Ief * 1e8:.0f} cm⁴", "9.2"),
               Step("MRd (escoamento)", "Wef·fy/1,10", Mesc, "kN·m", "9.8.2.1"),
               Step("Me / λ0 / χFLT", "Cb·r0·√(Ney·Nez)", Me, f"kN·m / {l0:.3f} / {X:.3f}", "9.8.2.2"),
-              Step("MRd (FLT)", "χ·Wc,ef·fy/1,10", Mflt, "kN·m", "9.8.2.2")]
+              Step("MRd (FLT)", "χ·Wc,ef·fy/1,10", Mflt, "kN·m", "9.8.2.2")] + extra
     return {"Mrd": Mrd, "Ief": Ief, "passos": passos}
 
 
@@ -351,4 +399,4 @@ def tesoura(vao: float, h_apoio: float, incl_pct: float, paineis: int, espac: fl
     return {"ok": bool(ok), "grupos": list(pior.values()), "flecha": flecha * 1e3, "lim_flecha": vao / 250 * 1e3,
             "reacoes": reac, "peso": peso, "barras": barras, "passos": passos,
             "avisos": [AVISO_DIST, "Barras biarticuladas, cargas nos nós; banzo comprimido: terças em todos os nós.",
-                       "Ligações e seção líquida não verificadas."]}
+                       "Ligações e seção líquida não verificadas (veja a aba Ligações para parafusos e placas)."]}

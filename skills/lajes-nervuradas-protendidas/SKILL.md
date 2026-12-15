@@ -19,9 +19,12 @@ Repositório: schiozer/verto.ai, pasta `motor/`.
 - Serviço: tensões −P/A ± M/W (frequente e quase permanente); pré-compressão 0,8–3,5 MPa.
 - ELU: Δσp de cabo não aderente, γp 0,9/1,2 no hiperestático, armadura passiva complementar e mínima.
 
-## Itens CONFERIR (REVISAO_NORMATIVA.md, seção 12)
+## Laje lisa protendida — `flatslab.laje_lisa_protendida(vx, vy, h, (c1, c2), Concrete, Steel, ...)`
+Cabos concentrados nas linhas de pilares (X) e distribuídos (Y); cargas equivalentes na placa MITC4; faixas de pilar 0,25ℓ; hiperestático por pórtico; ELU com Δσp; punção nos pilares internos com ΣP·sen α.
+
+## Itens CONFERIR (REVISAO_NORMATIVA.md, seções 12 e 18)
 Limites geométricos e critérios por espaçamento; largura colaborante; σpi; perdas; Δσp; γp; critérios de tensão; armadura mínima passiva; 0,00075·h·ℓ em laje lisa.
 
 ## Fora do escopo
-Laje lisa protendida 2D (faixas de pilares e punção com protensão), perdas detalhadas, zonas de ancoragem, protensão aderente, vibração.
+Punção em pilares de borda/canto e momento desbalanceado na laje lisa, perdas detalhadas, zonas de ancoragem, protensão aderente, vibração.
 Resultados são estudo preliminar e exigem engenheiro habilitado com ART.

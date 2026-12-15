@@ -185,7 +185,9 @@ he da torção (17.5.1.4.1, Em.1:2026); χ da compressão inalterado na NBR 8800
 | 15.6 | Momento no eixo fraco | Wy·(Aef/A)·fy/1,10 (aproximação conservadora, não é da norma) | `terca` |
 | 15.7 | Combinações | 1,25G + 1,5Q e 1,0G + 1,4W | `terca`, `tesoura` |
 | 15.8 | Flechas | terça L/180 (G+Q) e L/120 (sucção); tesoura L/250 | `terca`, `tesoura` |
-| 15.9 | **NÃO VERIFICADO** | flambagem distorcional, ligações, seção líquida, web crippling | — |
+| 15.9 | Flambagem distorcional | Ndist/Mdist por faixas finitas (mínimo distorcional da curva de assinatura), sem restrição das telhas; χdist = 1 (λ ≤ 0,561) ou (1 − 0,25/λ^1,2)/λ^1,2; γ = 1,20 / 1,10 | `fsm.py`, `distorcional` |
+| 15.10 | Travamento à distorção | Lm < meia-onda distorcional não aumenta Ndist/Mdist (a favor da segurança) | `distorcional` |
+| 15.11 | **NÃO VERIFICADO** | ligações da tesoura, seção líquida, web crippling | — |
 
 ## 16. Edifício com planta irregular
 
@@ -194,3 +196,60 @@ he da torção (17.5.1.4.1, Em.1:2026); χ da compressão inalterado na NBR 8800
 | 16.1 | Vento em planta recortada | fachada do retângulo envolvente | `edificio` |
 | 16.2 | Lado de painel sem viga | carga redistribuída aos lados com viga | `edificio` |
 | 16.3 | Pilar-parede | barra única; efeitos localizados (15.9) não verificados | `edificio` |
+
+## 17. Detalhamento de pilares e sapatas; vigas do Edifício 3D (NBR 6118:2023)
+
+| # | Item | Valor adotado | Onde |
+|---|------|---------------|------|
+| 17.1 | Estribos de pilar | φt ≥ máx(5 mm; φ/4); s ≤ mín(20 cm; menor dimensão; 12φ CA-50) | `detalhar_pilar` (18.4.3) |
+| 17.2 | Proteção contra flambagem das barras | barras a mais de 20φt do canto pedem grampo (um grampo liga duas faces) | `detalhar_pilar` (18.2.4) |
+| 17.3 | Traspasse de pilar | comprimido: l0c = lb (As,calc = As,ef) ≥ 15φ ≥ 20 cm; com tração: α0t·lb,nec (100 % na seção) | `detalhar_pilar` (9.5.2.2/9.5.2.3) |
+| 17.4 | Malha da sapata | face a face com ganchos; 10 cm ≤ s ≤ 20 cm; ponta ≥ 8φ | `detalhar_sapata` (22.6.4.1.1) |
+| 17.5 | Esperas do pilar | ancoradas na altura útil da sapata com pé horizontal; aviso se < 0,6·lb | `detalhar_sapata` |
+| 17.6 | Vigas do edifício | envoltória ELU de todas as combinações e pavimentos do lance; engaste no extremo quando Md− > 5 % de Md+ | `_detalhar_vigas` |
+
+## 18. Laje lisa protendida (NBR 6118:2023)
+
+| # | Item | Valor adotado | Onde |
+|---|------|---------------|------|
+| 18.1 | Faixa de pilar | 0,25·mín(ℓ1, ℓ2) para cada lado da linha de pilares (14.7.8) | `flatslab.py` |
+| 18.2 | Hiperestático | M_B − P·e do pórtico inteiro, repartido entre as faixas pela largura | `flatslab.py` |
+| 18.3 | Armadura negativa mínima sobre pilares | 0,00075·h·ℓ na faixa de pilar (19.3.3.2) | `flatslab.py` |
+| 18.4 | Punção com protensão | Fsd,ef = 1,4(G + Q) − 0,9·ΣP·sen α no contorno C'; σcp médio em τRd1 | `flatslab.py` (19.5.2.6) |
+| 18.5 | Demais critérios | os mesmos da faixa protendida (seção 13): σpi, perdas, Δσp, tensões, γp | `flatslab.py` |
+| 18.6 | **NÃO VERIFICADO** | punção em pilares de borda e canto; momento desbalanceado laje–pilar; zonas de ancoragem | — |
+
+## 19. Ligações metálicas e placas de base (NBR 8800:2008 — conferir revisão 2024)
+
+| # | Item | Valor adotado | Onde |
+|---|------|---------------|------|
+| 19.1 | Parafuso ao cisalhamento | 0,4 (rosca no plano) ou 0,5·Ab·fub/1,35 | `parafuso` (6.3.3.2) |
+| 19.2 | Parafuso à tração | 0,75·Ab·fub/1,35; interação quadrática | `parafuso`, `interacao` (6.3.3.1/6.3.3.4) |
+| 19.3 | Contato no furo | 1,2·lf·t·fu/1,35 ≤ 2,4·d·t·fu/1,35 | `contato` (6.3.3.3) |
+| 19.4 | Solda de filete | 0,60·Aw·fw/1,35; metal-base 0,60·fy/1,10; pernas mínimas da tabela 10 | `solda_filete` (6.2.5) |
+| 19.5 | Colapso por rasgamento | (0,6·fu·Anv + Cts·fu·Ant)/1,35 ≤ (0,6·fy·Agv + Cts·fu·Ant)/1,35 | `chapa_simples` (6.5.6) |
+| 19.6 | Distâncias mínimas | 3d entre furos; ≈ 1,75d à borda (conferir tabela 14) | `chapa_simples` |
+| 19.7 | Pressão no concreto | σc,Rd = fck/(γc·γn)·√(A2/A1) ≤ fck/γc, γn = 1,4 | `placa_base` |
+| 19.8 | Placa de base | método do AISC Design Guide 1 (Y, T, balanço m/n/λn'); atrito μ = 0,4 | `placa_base` |
+| 19.9 | **NÃO VERIFICADO** | ancoragem dos chumbadores no concreto (arrancamento, cone, fendilhamento) | — |
+
+## 20. Consolo muito curto e viga-parede contínua
+
+| # | Item | Valor adotado | Onde |
+|---|------|---------------|------|
+| 20.1 | Consolo muito curto (a/d < 0,5) | As,tir = 0,8·Fd/(fyd·μ) + Hd/fyd; costura ≥ 0,5·As,tir | `consolo_muito_curto` (NBR 9062:2017) |
+| 20.2 | μ | 1,4 monolítico; 1,0 junta rugosa; 0,6 lisa | `MU_ATRITO` |
+| 20.3 | τwu | 3,0 + 0,9·ρ·fyd ≤ 0,27·αv2·fcd ≤ 8 MPa | `consolo_muito_curto` |
+| 20.4 | Viga-parede contínua | l/h < 3; z = 0,2(l + 1,5h) (1 ≤ l/h ≤ 3) ou 0,5l; momentos de viga contínua elástica | `viga_parede_continua` (22.4) |
+| 20.5 | Armadura sobre apoio interno | distribuída de 0,2h a 0,8h | `viga_parede_continua` |
+| 20.6 | Nó sobre apoio interno | CCC: σ ≤ fcd1; extremos CCT: σ ≤ fcd3 | `viga_parede_continua` |
+
+## 21. Adensamento e radier (NBR 6122:2022)
+
+| # | Item | Valor adotado | Onde |
+|---|------|---------------|------|
+| 21.1 | Acréscimo de tensão | Boussinesq, centro de retângulo flexível (Newmark) | `acrescimo_centro` |
+| 21.2 | Adensamento | Terzaghi 1D; Cr até σ'p e Cc depois; subcamadas ≤ 0,5 m; alívio da escavação descontado | `recalque_adensamento` |
+| 21.3 | Radier | placa sobre Winkler (k do geotécnico); pressão ≤ σadm e sem tração | `radier` |
+| 21.4 | Distorção angular | ≤ 1/500 entre pilares (Bjerrum) | `radier` |
+| 21.5 | Punção no radier | pilar interno, alívio da pressão do solo dentro de C' | `radier` |

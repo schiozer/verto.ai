@@ -25,5 +25,5 @@ Repositório: schiozer/verto.ai, pasta `motor/`.
 Sobrecarga de cobertura, γ e ψ das combinações, forças nocionais e rigidez reduzida, área efetiva, limites de deslocamento, cpi.
 
 ## Fora do escopo
-Terças e longarinas (NBR 14762), ligações, placas de base e chumbadores, contraventamentos, pontes rolantes, mísulas e seção variável, tesouras treliçadas.
+Ancoragem dos chumbadores no concreto, ligações rígidas (terças, tesouras, chapa simples e placa de base estão em `coldformed` e `connections`), contraventamentos, pontes rolantes, mísulas e seção variável, tesouras treliçadas.
 Resultados são estudo preliminar e exigem engenheiro habilitado com ART.

@@ -36,6 +36,15 @@ verto.ai/
 | 14 | Laje nervurada (uni e bidirecional) e faixa de laje protendida (cordoalha engraxada) | ✅ |
 | 15 | Galpão em aço — pórtico de alma cheia (NBR 8800 + NBR 6123) | ✅ |
 | 16 | Edifício 3D → dimensionamento automático de pilares e vigas; solver de seção 2–5× mais rápido | ✅ |
+| 17–19 | Detalhamento de vigas e DXF; terças e tesouras a frio; edifício com planta irregular | ✅ |
+| 20 | Flambagem distorcional por faixas finitas | ✅ |
+| 21 | Detalhamento das vigas do edifício; DXF de pilares e sapatas | ✅ |
+| 22 | Laje lisa protendida 2D | ✅ |
+| 23 | Ligações metálicas e placas de base | ✅ |
+| 24 | Consolo muito curto e viga-parede contínua | ✅ |
+| 25 | Adensamento e radier | ✅ |
+
+Calculadora: https://schiozer.github.io/verto.ai/
 
 Começo rápido: ver `motor/README.md`.
 

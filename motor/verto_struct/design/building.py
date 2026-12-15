@@ -386,7 +386,9 @@ def _dimensionar(m, R, combos, sec_p, n_pav, pe, bw, hv, c, grupo, cob_v, cob_p,
                 pilares.append({"id": f"P{i + 1}.{j + 1}", "lance": f"{lan[0]}–{lan[-1]}" if len(lan) > 1 else f"{lan[0]}",
                                 "Nd": float(Nd), "combo": nome, "As": As if math.isfinite(As) else None,
                                 "arranjo": rr.get("arranjo", "rever seção"), "governa": rr.get("governa", rr.get("motivo", "")),
-                                "taxa": (As / (bx * by * 1e4) * 100) if math.isfinite(As) else None, "ok": bool(ok_p)})
+                                "taxa": (As / (bx * by * 1e4) * 100) if math.isfinite(As) else None, "ok": bool(ok_p),
+                                "bx": bx, "by": by, "nx": nbx, "ny": nby, "phi": rr.get("phi_mm"), "n_pav": len(lan),
+                                "tracao": bool(min(t[1] for t in cand) < 0)})
                 if math.isfinite(As):
                     kg_p += As * 1e-4 * pe * len(lan) * 7850 * 1.10      # +10 % traspasse/estribos
     # ---------------- vigas
@@ -416,5 +418,99 @@ def _dimensionar(m, R, combos, sec_p, n_pav, pe, bw, hv, c, grupo, cob_v, cob_p,
         Asw = bar_area(est["phi_mm"] or 6.3) * 2 / ((est.get("s_cm") or 15) / 100) if est.get("phi_mm") else 0.0
         kg_v += (Asp * L + Asn * 0.6 * L + Asw * 2 * (bw + hv) * L) * 7850 * 1.10
     ok = all(p["ok"] for p in pilares) and all(v["ok"] for v in vigas)
-    return {"ok": bool(ok), "pilares": pilares, "vigas": vigas, "kg_pilares": kg_p, "kg_vigas": kg_v,
+    detalhe = _detalhar_vigas(m, R, combos, sec_p, bw, hv, c, s, cob_v, grupo)
+    return {"ok": bool(ok), "pilares": pilares, "vigas": vigas, "kg_pilares": kg_p, "kg_vigas": kg_v, "detalhe_vigas": detalhe,
             "taxa_kg_m2": (kg_p + kg_v) / area_total, "arranjo_pilar": next(iter(arranjos.values())), "n_calc_pilar": len(cache)}
+
+
+# ====================================================================== detalhamento das vigas contínuas
+def _cadeias(m):
+    """Vigas contínuas: elementos VX/VY consecutivos na mesma linha e pavimento → (pav, dir, linha, [(pos, eid)])."""
+    import re
+    grupos = {}
+    for eid in m.elements:
+        mm = re.fullmatch(r"V([XY])(\d+)_(\d+)_(\d+)", eid)
+        if not mm:
+            continue
+        d, k, i, j = mm[1], int(mm[2]), int(mm[3]), int(mm[4])
+        pos, linha = (i, j) if d == "X" else (j, i)
+        grupos.setdefault((k, d, linha), []).append((pos, eid))
+    out = []
+    for (k, d, linha), lst in sorted(grupos.items()):
+        lst.sort()
+        atual = [lst[0]]
+        for a in lst[1:]:
+            if a[0] == atual[-1][0] + 1:
+                atual.append(a)
+            else:
+                out.append((k, d, linha, atual))
+                atual = [a]
+        out.append((k, d, linha, atual))
+    return out
+
+
+def _detalhar_vigas(m, R, combos, sec_p, bw, hv, c, s, cob, grupo=2):
+    """Detalha cada viga contínua com detalhar_viga, pela envoltória ELU de todas as combinações e dos pavimentos do
+    mesmo lance ('grupo' pavimentos, como nos pilares); resultados iguais em lances diferentes são agrupados."""
+    from .detailing import detalhar_viga
+    env = {}
+    for k, d, linha, cadeia in _cadeias(m):
+        xg, Mmax, Mmin, vaos, Vf, nos = [], [], [], [], [], []
+        x0 = 0.0
+        for q, (pos, eid) in enumerate(cadeia):
+            L = R["G"].elements[eid].L
+            xs = np.linspace(0, L, 21)
+            Ms = np.array([sum(f * np.asarray(R[cs].elements[eid].Mz(xs)) for cs, f in fac.items() if f) for fac in combos.values()])
+            Vs = np.array([sum(f * np.asarray(R[cs].elements[eid].Vy(xs)) for cs, f in fac.items() if f) for fac in combos.values()])
+            mx, mn = Ms.max(axis=0), Ms.min(axis=0)
+            if q:
+                Mmax[-1], Mmin[-1] = max(Mmax[-1], mx[0]), min(Mmin[-1], mn[0])
+                xs, mx, mn = xs[1:], mx[1:], mn[1:]
+            xg += list(x0 + xs)
+            Mmax += list(mx)
+            Mmin += list(mn)
+            vaos.append(L)
+            Vf.append((float(np.abs(Vs[:, 0]).max()), float(np.abs(Vs[:, -1]).max())))
+            x0 += L
+            nos.append(pos)
+        nos.append(nos[-1] + 1)
+        chave = (d, linha, nos[0], tuple(round(v, 4) for v in vaos), (k - 1) // grupo)
+        e = env.setdefault(chave, {"x": np.array(xg), "Mmax": np.array(Mmax), "Mmin": np.array(Mmin), "Vf": Vf,
+                                   "vaos": vaos, "nos": nos, "pavs": []})
+        e["Mmax"] = np.maximum(e["Mmax"], Mmax)
+        e["Mmin"] = np.minimum(e["Mmin"], Mmin)
+        e["Vf"] = [(max(a[0], b[0]), max(a[1], b[1])) for a, b in zip(e["Vf"], Vf)]
+        e["pavs"].append(k)
+    unicos = {}
+    for (d, linha, ini, _, _), e in env.items():
+        nos, vaos = e["nos"], e["vaos"]
+        larg = []
+        for pos in nos:
+            ij = (pos, linha) if d == "X" else (linha, pos)
+            sp = sec_p.get(ij)
+            larg.append((sp[0] if d == "X" else sp[1]) if sp else bw)
+        ref = max(float(e["Mmax"].max()), 1e-6)
+        eng = (bool(e["Mmin"][0] < -0.05 * ref), bool(e["Mmin"][-1] < -0.05 * ref))
+        try:
+            det = detalhar_viga(e["x"], e["Mmax"], e["Mmin"], vaos, e["Vf"], bw, hv, cob, c, s, apoios_larg=larg, engaste=eng)
+        except ValueError as exc:
+            det = {"ok": False, "erro": str(exc)}
+        nome = f"V{d}{linha + 1}" + (f"-{ini + 1}" if ini else "")
+        if "erro" in det:
+            assin = ("erro", nome, e["pavs"][0])
+        else:
+            assin = (nome, tuple((p["tipo"], p["n"], p["phi"], round(p["x0"], 2), round(p["x1"], 2)) for p in det["posicoes"]),
+                     tuple((q["n"], q["phi"], q["s"]) for q in det["estribos"]))
+        if assin in unicos:
+            unicos[assin]["pavs"] += e["pavs"]
+        else:
+            unicos[assin] = {"id": nome, "dir": d, "linha": linha + 1, "inicio": ini + 1, "pavs": list(e["pavs"]), "vaos": vaos,
+                             "apoios": ["P" if sec_p.get((p, linha) if d == "X" else (linha, p)) else "V" for p in nos],
+                             "det": det}
+    out = sorted(unicos.values(), key=lambda v: (v["dir"], v["linha"], v["inicio"], v["pavs"][0]))
+    for v in out:
+        p = sorted(v["pavs"])
+        v["pavs"] = p
+        v["pav_txt"] = f"{p[0]}" if len(p) == 1 else (f"{p[0]}–{p[-1]}" if p == list(range(p[0], p[-1] + 1)) else ", ".join(map(str, p)))
+        v["titulo"] = f"{v['id']} (pav. {v['pav_txt']})"
+    return out
